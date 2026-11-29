@@ -256,6 +256,20 @@
       "ApiKey": {
         "description": "List and update responses also carry the same values in camelCase (keyPrefix, createdAt, lastUsedAt, revokedAt, expiresAt, grantExpiresAt) for older clients.",
         "properties": {
+          "allowed_recipients": {
+            "description": "Exact addresses and @domain entries the key may send to (To, Cc and Bcc); @domain does not cover subdomains. null: anyone.",
+            "example": [
+              "ops@example.com",
+              "@customer.example"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "created_at": {
             "example": "2026-04-05T12:00:00Z",
             "format": "date-time",
@@ -281,12 +295,26 @@
             "example": "key_abc123",
             "type": "string"
           },
+          "inbox_ids": {
+            "description": "The inboxes the key is limited to: it reads, drafts and sends only for them, and sends only from their addresses. Contacts, webhooks, metrics, clicked links, analytics, broadcasts and template changes answer 403 key_restricted to such a key. null: every inbox.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "last_used_at": {
             "format": "date-time",
             "type": [
               "string",
               "null"
             ]
+          },
+          "mcp_confirmations": {
+            "description": "Whether MCP asks before broadcasts and bulk deletes made with this key",
+            "type": "boolean"
           },
           "name": {
             "example": "Production",
@@ -313,6 +341,24 @@
             },
             "type": "array"
           },
+          "send_limit_per_day": {
+            "description": "Emails the key may send per day, on top of the plan limits. null: no key limit.",
+            "maximum": 1000000,
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "send_limit_per_hour": {
+            "description": "Emails the key may send per hour, on top of the plan limits. null: no key limit.",
+            "maximum": 1000000,
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "smtp_category": {
             "description": "The category of unlabelled SMTP mail sent with this key",
             "enum": [
@@ -334,6 +380,20 @@
       "ApiKeyCreated": {
         "description": "Returned when a new API key is created. The key field contains the full secret and is only shown once.",
         "properties": {
+          "allowed_recipients": {
+            "description": "Exact addresses and @domain entries the key may send to (To, Cc and Bcc); @domain does not cover subdomains. null: anyone.",
+            "example": [
+              "ops@example.com",
+              "@customer.example"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "created_at": {
             "example": "2026-04-05T12:00:00Z",
             "format": "date-time",
@@ -343,9 +403,23 @@
             "example": "key_abc123",
             "type": "string"
           },
+          "inbox_ids": {
+            "description": "The inboxes the key is limited to: it reads, drafts and sends only for them, and sends only from their addresses. Contacts, webhooks, metrics, clicked links, analytics, broadcasts and template changes answer 403 key_restricted to such a key. null: every inbox.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "key": {
             "example": "sf_live_abc123def456...",
             "type": "string"
+          },
+          "mcp_confirmations": {
+            "description": "Whether MCP asks before broadcasts and bulk deletes made with this key",
+            "type": "boolean"
           },
           "name": {
             "example": "Production",
@@ -364,6 +438,24 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "send_limit_per_day": {
+            "description": "Emails the key may send per day, on top of the plan limits. null: no key limit.",
+            "maximum": 1000000,
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "send_limit_per_hour": {
+            "description": "Emails the key may send per hour, on top of the plan limits. null: no key limit.",
+            "maximum": 1000000,
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "smtp_category": {
             "description": "The category of unlabelled SMTP mail sent with this key",
@@ -1995,6 +2087,35 @@
       },
       "CreateApiKeyRequest": {
         "properties": {
+          "allowed_recipients": {
+            "description": "Exact addresses and @domain entries the key may send to (To, Cc and Bcc); @domain does not cover subdomains. null: anyone.",
+            "example": [
+              "ops@example.com",
+              "@customer.example"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "inbox_ids": {
+            "description": "The inboxes the key is limited to: it reads, drafts and sends only for them, and sends only from their addresses. null or left out: every inbox. Called with an API key, any limit left out copies the calling key's own, and a looser one is refused (restriction_not_grantable).",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "mcp_confirmations": {
+            "default": true,
+            "description": "Not in Resend. Ask before broadcasts and bulk deletes: over MCP, a client that supports form elicitation (protocol 2026-07-28) asks the user to confirm send_broadcast, delete_domain and delete_contacts for 10 or more contacts. false: these tools run without asking, as for clients without elicitation; use it for agents that run unattended (claude -p, the Claude Agent SDK, scheduled runs) and would cancel every confirmation. Calls to the REST API are never asked. On a connected app it applies to every token of the connection. Defaults to true.",
+            "type": "boolean"
+          },
           "name": {
             "description": "A human-readable name for the key",
             "example": "Production",
@@ -2010,6 +2131,24 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "send_limit_per_day": {
+            "description": "Emails the key may send per day, on top of the plan limits. null: no key limit.",
+            "maximum": 1000000,
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "send_limit_per_hour": {
+            "description": "Emails the key may send per hour, on top of the plan limits. null: no key limit.",
+            "maximum": 1000000,
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "smtp_category": {
             "default": "marketing",
@@ -2780,7 +2919,7 @@
             "type": "string"
           },
           "events": {
-            "description": "The verification steps and when each was done",
+            "description": "The verification steps. `at` is set for the steps with a recorded time (added and verified) and null for the others.",
             "items": {
               "properties": {
                 "at": {
@@ -8370,7 +8509,7 @@
         "x-sdk-method": "list"
       },
       "post": {
-        "description": "Generate a new API key. The full key value is returned only once in the response. Store it securely. Requires the apikey:manage scope when called with an API key. Called with an API key, the request may only reach keys with no more access than that key: a new or edited key gets only scopes the calling key has, never apikey:manage, and a key with scopes the calling key lacks, or made by a member with a higher role than the calling key's creator, cannot be edited or revoked. The dashboard is not limited this way. Without scopes the new key gets the default set, so a calling key that lacks any of those must name the scopes.",
+        "description": "Generate a new API key. The full key value is returned only once in the response. Store it securely. Requires the apikey:manage scope when called with an API key. Called with an API key, the request may only reach keys with no more access than that key: a new or edited key gets only scopes the calling key has, never apikey:manage, and limits (inbox_ids, send limits, allowed_recipients) at least as tight as the calling key's; a key with scopes the calling key lacks, with fewer limits, or made by a member with a higher role than the calling key's creator, cannot be edited or revoked. The dashboard is not limited this way. Without scopes the new key gets the default set, so a calling key that lacks any of those must name the scopes.",
         "operationId": "createApiKey",
         "requestBody": {
           "content": {
@@ -8421,6 +8560,7 @@
                     "code": {
                       "enum": [
                         "scope_not_grantable",
+                        "restriction_not_grantable",
                         "key_out_of_reach",
                         "expiring_key",
                         "key_revoked",
@@ -8431,6 +8571,15 @@
                     "error": {
                       "example": "An API key can only grant scopes it has itself, and never apikey:manage. Not allowed: apikey:manage. Name fewer scopes, or create the key in the dashboard.",
                       "type": "string"
+                    },
+                    "fields": {
+                      "example": [
+                        "allowed_recipients"
+                      ],
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
                     },
                     "scopes": {
                       "example": [
@@ -8449,7 +8598,7 @@
                 }
               }
             },
-            "description": "Forbidden. The caller is not a team owner or admin, or the calling API key reaches past its own access: code scope_not_grantable (scopes names what it may not grant), key_out_of_reach (the target key has the scopes named, or was made by a member with a higher role), expiring_key (a connected app's token cannot create keys), key_revoked or missing_scope (the calling key was revoked or lost apikey:manage while the request waited)."
+            "description": "Forbidden. The caller is not a team owner or admin, or the calling API key reaches past its own access: code scope_not_grantable (scopes names what it may not grant), restriction_not_grantable (fields names the limits that would be looser than the calling key's), key_out_of_reach (the target key has the scopes named, fewer limits, or was made by a member with a higher role), expiring_key (a connected app's token cannot create keys), key_revoked or missing_scope (the calling key was revoked or lost apikey:manage while the request waited)."
           },
           "429": {
             "content": {
@@ -8484,7 +8633,7 @@
     },
     "/v1/api-keys/{id}": {
       "delete": {
-        "description": "Permanently revoke an API key. Any requests using this key will be rejected immediately. Requires the apikey:manage scope when called with an API key. Called with an API key, the request may only reach keys with no more access than that key: a new or edited key gets only scopes the calling key has, never apikey:manage, and a key with scopes the calling key lacks, or made by a member with a higher role than the calling key's creator, cannot be edited or revoked. The dashboard is not limited this way.",
+        "description": "Permanently revoke an API key. Any requests using this key will be rejected immediately. Requires the apikey:manage scope when called with an API key. Called with an API key, the request may only reach keys with no more access than that key: a new or edited key gets only scopes the calling key has, never apikey:manage, and limits (inbox_ids, send limits, allowed_recipients) at least as tight as the calling key's; a key with scopes the calling key lacks, with fewer limits, or made by a member with a higher role than the calling key's creator, cannot be edited or revoked. The dashboard is not limited this way.",
         "operationId": "revokeApiKey",
         "parameters": [
           {
@@ -8551,6 +8700,7 @@
                     "code": {
                       "enum": [
                         "scope_not_grantable",
+                        "restriction_not_grantable",
                         "key_out_of_reach",
                         "expiring_key",
                         "key_revoked",
@@ -8561,6 +8711,15 @@
                     "error": {
                       "example": "An API key can only grant scopes it has itself, and never apikey:manage. Not allowed: apikey:manage. Name fewer scopes, or create the key in the dashboard.",
                       "type": "string"
+                    },
+                    "fields": {
+                      "example": [
+                        "allowed_recipients"
+                      ],
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
                     },
                     "scopes": {
                       "example": [
@@ -8579,7 +8738,7 @@
                 }
               }
             },
-            "description": "Forbidden. The caller is not a team owner or admin, or the calling API key reaches past its own access: code scope_not_grantable (scopes names what it may not grant), key_out_of_reach (the target key has the scopes named, or was made by a member with a higher role), expiring_key (a connected app's token cannot create keys), key_revoked or missing_scope (the calling key was revoked or lost apikey:manage while the request waited)."
+            "description": "Forbidden. The caller is not a team owner or admin, or the calling API key reaches past its own access: code scope_not_grantable (scopes names what it may not grant), restriction_not_grantable (fields names the limits that would be looser than the calling key's), key_out_of_reach (the target key has the scopes named, fewer limits, or was made by a member with a higher role), expiring_key (a connected app's token cannot create keys), key_revoked or missing_scope (the calling key was revoked or lost apikey:manage while the request waited)."
           },
           "404": {
             "content": {
@@ -8622,7 +8781,7 @@
         "x-sdk-method": "revoke"
       },
       "patch": {
-        "description": "Rename a key, change its scopes, or set the category of its unlabelled SMTP mail (smtp_category). The secret is unchanged; scope changes apply on the key's next request. Requires the apikey:manage scope when called with an API key. Called with an API key, the request may only reach keys with no more access than that key: a new or edited key gets only scopes the calling key has, never apikey:manage, and a key with scopes the calling key lacks, or made by a member with a higher role than the calling key's creator, cannot be edited or revoked. The dashboard is not limited this way.",
+        "description": "Rename a key, change its scopes, set the category of its unlabelled SMTP mail (smtp_category), turn MCP confirmations on or off (mcp_confirmations), or change its limits (inbox_ids, send_limit_per_hour, send_limit_per_day, allowed_recipients; null clears one). The secret is unchanged; changes apply on the key's next request. For a connected app only mcp_confirmations and the limits can change, and the limits apply to the whole connection. Requires the apikey:manage scope when called with an API key. Called with an API key, the request may only reach keys with no more access than that key: a new or edited key gets only scopes the calling key has, never apikey:manage, and limits (inbox_ids, send limits, allowed_recipients) at least as tight as the calling key's; a key with scopes the calling key lacks, with fewer limits, or made by a member with a higher role than the calling key's creator, cannot be edited or revoked. The dashboard is not limited this way.",
         "operationId": "updateApiKey",
         "parameters": [
           {
@@ -8640,6 +8799,30 @@
             "application/json": {
               "schema": {
                 "properties": {
+                  "allowed_recipients": {
+                    "description": "Addresses and @domain entries the key may send to. null: anyone.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
+                  "inbox_ids": {
+                    "description": "Limit the key to these inboxes. null: every inbox.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
+                  "mcp_confirmations": {
+                    "description": "Not in Resend. Ask before broadcasts and bulk deletes: over MCP, a client that supports form elicitation (protocol 2026-07-28) asks the user to confirm send_broadcast, delete_domain and delete_contacts for 10 or more contacts. false: these tools run without asking, as for clients without elicitation; use it for agents that run unattended (claude -p, the Claude Agent SDK, scheduled runs) and would cancel every confirmation. Calls to the REST API are never asked. On a connected app it applies to every token of the connection. Defaults to true.",
+                    "type": "boolean"
+                  },
                   "name": {
                     "maxLength": 100,
                     "type": "string"
@@ -8650,6 +8833,24 @@
                       "type": "string"
                     },
                     "type": "array"
+                  },
+                  "send_limit_per_day": {
+                    "description": "Emails per day. null: no key limit.",
+                    "maximum": 1000000,
+                    "minimum": 1,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "send_limit_per_hour": {
+                    "description": "Emails per hour. null: no key limit.",
+                    "maximum": 1000000,
+                    "minimum": 1,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
                   },
                   "smtp_category": {
                     "description": "Not in Resend. The category of mail sent over SMTP with this key when the message has no X-SMTPfast-Category header. transactional: no List-Unsubscribe header, and a recipient's marketing opt-out does not block it (use it for a key that only sends sign-in, password-reset and receipt mail, for example from Supabase Auth or Firebase). marketing: the one-click unsubscribe header and every opt-out apply (use it for newsletters). A message with an unsubscribe placeholder is always marketing. Sends through the HTTP API are not affected; they use the category field. Defaults to marketing. Never set transactional on a key that sends newsletters or promotions.",
@@ -8705,6 +8906,7 @@
                     "code": {
                       "enum": [
                         "scope_not_grantable",
+                        "restriction_not_grantable",
                         "key_out_of_reach",
                         "expiring_key",
                         "key_revoked",
@@ -8715,6 +8917,15 @@
                     "error": {
                       "example": "An API key can only grant scopes it has itself, and never apikey:manage. Not allowed: apikey:manage. Name fewer scopes, or create the key in the dashboard.",
                       "type": "string"
+                    },
+                    "fields": {
+                      "example": [
+                        "allowed_recipients"
+                      ],
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
                     },
                     "scopes": {
                       "example": [
@@ -8733,7 +8944,7 @@
                 }
               }
             },
-            "description": "Forbidden. The caller is not a team owner or admin, or the calling API key reaches past its own access: code scope_not_grantable (scopes names what it may not grant), key_out_of_reach (the target key has the scopes named, or was made by a member with a higher role), expiring_key (a connected app's token cannot create keys), key_revoked or missing_scope (the calling key was revoked or lost apikey:manage while the request waited)."
+            "description": "Forbidden. The caller is not a team owner or admin, or the calling API key reaches past its own access: code scope_not_grantable (scopes names what it may not grant), restriction_not_grantable (fields names the limits that would be looser than the calling key's), key_out_of_reach (the target key has the scopes named, fewer limits, or was made by a member with a higher role), expiring_key (a connected app's token cannot create keys), key_revoked or missing_scope (the calling key was revoked or lost apikey:manage while the request waited)."
           },
           "404": {
             "content": {
@@ -14181,7 +14392,7 @@
         "x-sdk-method": "list"
       },
       "post": {
-        "description": "Queue a single email for delivery. The email is validated, queued, and sent asynchronously via the configured sending provider. Recipients on domains reserved for documentation and tests (example.com, example.net, example.org, and anything under .test, .example, .invalid or .localhost) are refused with 400; for test sends use an address at simulator.amazonses.com, such as success@simulator.amazonses.com.",
+        "description": "Queue a single email for delivery. The email is validated, queued, and sent asynchronously via the configured sending provider. Recipients on domains reserved for documentation and tests (example.com, example.net, example.org, and anything under .test, .example, .invalid or .localhost) are refused with 400; for test sends use an address at simulator.amazonses.com, such as success@simulator.amazonses.com. A key with limits is refused with 403 when the From is not one of its inboxes (code inbox_not_allowed) or a recipient is not on its allowlist (recipient_not_allowed, with recipients), and with 429 past its own send limit (key_send_limit).",
         "operationId": "sendEmail",
         "parameters": [
           {

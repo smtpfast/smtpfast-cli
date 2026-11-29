@@ -2,6 +2,15 @@
 
 All notable changes to the smtpfast CLI. The spec sync workflow adds an entry for each release it publishes.
 
+## [0.19.0] - 2026-11-29
+
+Updated from the live API spec.
+
+### Changed commands
+
+- `smtpfast api-keys create`: new flags --allowed-recipients, --inbox-ids, --mcp-confirmations, --send-limit-per-day, --send-limit-per-hour
+- `smtpfast api-keys update`: new flags --allowed-recipients, --inbox-ids, --mcp-confirmations, --send-limit-per-day, --send-limit-per-hour
+
 ## [0.18.1] - 2026-11-24
 
 Updated from the live API spec.
