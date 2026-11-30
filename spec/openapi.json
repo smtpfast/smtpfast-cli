@@ -2896,6 +2896,33 @@
             "format": "date-time",
             "type": "string"
           },
+          "dkim_health": {
+            "description": "GET /v1/domains/{id} only. The background check of a verified domain's DKIM. failing once the DKIM CNAMEs or the email provider's DKIM status have failed every check for 3 days; a check that passes clears it. A warning only: it does not change status or stop sending.",
+            "properties": {
+              "failed_checks": {
+                "description": "Failed checks in a row",
+                "example": 0,
+                "type": "integer"
+              },
+              "failing_since": {
+                "description": "First failed check of the current run",
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "ok",
+                  "failing"
+                ],
+                "example": "ok",
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
           "dkim_status": {
             "example": "verified",
             "type": "string"
