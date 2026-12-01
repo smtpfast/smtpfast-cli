@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "specTitle": "SMTPfast API",
   "specVersion": "1.0.0",
-  "specHash": "0876b42726ddac9301693e3f02466ef8dad888ebe8bb29004bd940aed5cab537",
+  "specHash": "97c157dffb2669aefabd9b160939de3e2355e62bc127a512e5ee05226d02bc6a",
   "operationCount": 169,
   "groups": [
     {
@@ -834,7 +834,8 @@
             "in": "body",
             "type": "string",
             "required": false,
-            "example": "updates@example.com"
+            "description": "Sender on a verified domain. Give it a display name, \"Acme <updates@example.com>\": without one most inboxes, Gmail among them, show the local part (\"updates\") as the sender, and the response carries a from_name_missing warning.",
+            "example": "Acme <updates@example.com>"
           },
           {
             "name": "html",
@@ -1339,7 +1340,8 @@
             "in": "body",
             "type": "string",
             "required": false,
-            "example": "updates@example.com"
+            "description": "Sender on a verified domain. Give it a display name, \"Acme <updates@example.com>\": without one most inboxes, Gmail among them, show the local part (\"updates\") as the sender, and the response carries a from_name_missing warning.",
+            "example": "Acme <updates@example.com>"
           },
           {
             "name": "html",

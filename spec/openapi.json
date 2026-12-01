@@ -1054,7 +1054,7 @@
             ]
           },
           "from": {
-            "example": "updates@example.com",
+            "example": "Acme <updates@example.com>",
             "type": [
               "string",
               "null"
@@ -1195,6 +1195,13 @@
           "updated_at": {
             "format": "date-time",
             "type": "string"
+          },
+          "warnings": {
+            "description": "Not in Resend. Create, update and send responses only, and only when there is something to check. from_name_missing: the from address has no display name, so recipients see its local part as the sender. Nothing is blocked.",
+            "items": {
+              "$ref": "#/components/schemas/SendWarning"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -2180,8 +2187,8 @@
             "$ref": "#/components/schemas/AudienceMeta"
           },
           "from": {
-            "example": "updates@example.com",
-            "format": "email",
+            "description": "Sender on a verified domain. Give it a display name, \"Acme <updates@example.com>\": without one most inboxes, Gmail among them, show the local part (\"updates\") as the sender, and the response carries a from_name_missing warning.",
+            "example": "Acme <updates@example.com>",
             "type": "string"
           },
           "html": {
