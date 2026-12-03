@@ -409,8 +409,9 @@ describe("help", () => {
     expect(r.code).toBe(0);
     expect(r.stdout).toContain("Usage:\n  smtpfast webhooks create [flags]");
     expect(r.stdout).toMatch(/--url <string>\s+\(required\)/);
-    expect(r.stdout).toMatch(/--events <string>\s+\(required\)/);
-    expect(r.stdout).toContain("Example:\n  smtpfast webhooks create --events email.delivered,email.bounced --url https://yourapp.com/webhooks/smtpfast");
+    expect(r.stdout).toMatch(/--events <string>\s+List of event types/);
+    expect(r.stdout).not.toMatch(/--events <string>\s+\(required\)/);
+    expect(r.stdout).toContain("Example:\n  smtpfast webhooks create --url https://yourapp.com/webhooks/smtpfast");
     expect(r.stdout).toContain("API: POST /v1/webhooks (createWebhook)");
     const r2 = await run(["help", "webhooks", "retry-delivery"]);
     expect(r2.stdout).toContain("smtpfast webhooks retry-delivery <id> <delivery_id> [flags]");
