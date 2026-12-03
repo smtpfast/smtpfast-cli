@@ -2,6 +2,14 @@
 
 All notable changes to the smtpfast CLI. The spec sync workflow adds an entry for each release it publishes.
 
+## [0.20.0] - 2026-12-03
+
+Updated from the live API spec.
+
+### Changed commands
+
+- `smtpfast webhooks create`: now optional: --events
+
 ## [0.19.2] - 2026-12-01
 
 Updated from the live API spec.

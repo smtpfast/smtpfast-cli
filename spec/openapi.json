@@ -172,7 +172,7 @@
                 "type": "integer"
               },
               "tier": {
-                "description": "The plan: free, starter, growth or scale.",
+                "description": "The team's plan: free, starter, growth or scale. sent and limit are the quota of the owner who pays for the team, which every member's sends count against; delivered and bounced count the caller's own emails.",
                 "example": "growth",
                 "type": "string"
               }
@@ -321,7 +321,7 @@
             "type": "string"
           },
           "prefix": {
-            "example": "sf_live_a",
+            "example": "sf_3f9a1c7e5",
             "type": "string"
           },
           "revoked_at": {
@@ -414,7 +414,7 @@
             ]
           },
           "key": {
-            "example": "sf_live_abc123def456...",
+            "example": "sf_3f9a1c7e5b2d8a40c6e1f9b3d7a2c5e8...",
             "type": "string"
           },
           "mcp_confirmations": {
@@ -426,13 +426,13 @@
             "type": "string"
           },
           "prefix": {
-            "example": "sf_live_a",
+            "example": "sf_3f9a1c7e5",
             "type": "string"
           },
           "scopes": {
             "example": [
-              "emails:send",
-              "domains:read"
+              "email:send",
+              "domain:read"
             ],
             "items": {
               "type": "string"
@@ -1720,12 +1720,12 @@
       "ContactList": {
         "properties": {
           "contact_limit": {
-            "description": "The plan's contact limit, with any override for the account",
+            "description": "The team's contact limit: the plan of the owner who pays for the team, with any override for that owner",
             "example": 50000,
             "type": "integer"
           },
           "contact_limit_base": {
-            "description": "The plan's contact limit without overrides",
+            "description": "The team's plan contact limit without overrides",
             "example": 50000,
             "type": "integer"
           },
@@ -1776,7 +1776,7 @@
             "type": "integer"
           },
           "tier": {
-            "description": "The plan: free, starter, growth or scale.",
+            "description": "The team's plan (its paying owner's): free, starter, growth or scale.",
             "example": "growth",
             "type": "string"
           },
@@ -2729,7 +2729,7 @@
       "CreateWebhookRequest": {
         "properties": {
           "events": {
-            "description": "List of event types to subscribe to. Legacy unprefixed email aliases are accepted and normalized to Resend-style email.* event names.",
+            "description": "List of event types to subscribe to. Leave it out to subscribe to every event. Legacy unprefixed email aliases are accepted and normalized to Resend-style email.* event names. An unknown name is refused with 400, and the error names it.",
             "example": [
               "email.delivered",
               "email.bounced"
@@ -2780,8 +2780,7 @@
           }
         },
         "required": [
-          "url",
-          "events"
+          "url"
         ],
         "type": "object"
       },
@@ -5621,7 +5620,7 @@
             "type": "string"
           },
           "tags": {
-            "description": "Up to 50 name/value pairs, returned on events and webhooks and filterable in logs",
+            "description": "Up to 50 name/value pairs. Returned by GET /v1/emails/{id} and on log events, and filterable in logs with tag=name:value. Webhook payloads do not include them.",
             "example": [
               {
                 "name": "category",
@@ -7207,7 +7206,7 @@
             "type": "boolean"
           },
           "events": {
-            "description": "List of event types to subscribe to. Legacy unprefixed email aliases are accepted and normalized to Resend-style email.* event names.",
+            "description": "List of event types to subscribe to. Legacy unprefixed email aliases are accepted and normalized to Resend-style email.* event names. An unknown name is refused with 400, and the error names it.",
             "example": [
               "email.delivered",
               "email.bounced"
@@ -7723,7 +7722,7 @@
             "type": "string"
           },
           "payload": {
-            "description": "The body that was sent, parsed as JSON"
+            "description": "The body that was sent, parsed as JSON: { type, data, timestamp }. In email events data.to is every To address of the email; email.bounced adds bounced_recipients and email.complained adds complained_recipients, the addresses Amazon SES reported."
           },
           "status": {
             "enum": [
@@ -12071,7 +12070,7 @@
         "x-sdk-method": "deleteMany"
       },
       "get": {
-        "description": "Return contacts for the current account. Optional query parameters q, status, and limit support filtering.",
+        "description": "Return contacts for the current team. Optional query parameters q, status, and limit support filtering.",
         "operationId": "listContacts",
         "parameters": [
           {
@@ -12205,7 +12204,7 @@
         "x-sdk-method": "list"
       },
       "post": {
-        "description": "Create one contact, or send { contacts: [...] } to create or update up to 500 at once. The single form returns 409 when the email already exists; the bulk form matches existing contacts by email and updates them. Supports firstName/lastName and first_name/last_name aliases for Resend compatibility.",
+        "description": "Create one contact, or send { contacts: [...] } to create or update up to 500 at once. The single form returns 409 when the email already exists; the bulk form matches existing contacts by email and updates them. New contacts count against the team's contact limit, the plan of the owner who pays for the team; only new addresses count. Over the limit the request is refused whole with 402 and { error, used, limit }, plus attempted_new and would_be_over for the bulk form. A team already above a lower limit keeps its contacts. Supports firstName/lastName and first_name/last_name aliases for Resend compatibility.",
         "operationId": "createContact",
         "requestBody": {
           "content": {
@@ -12325,7 +12324,7 @@
     },
     "/v1/contacts/export": {
       "get": {
-        "description": "Export up to 10,000 contacts for the current account as CSV or JSON. Optional status and disposable filtering match the list endpoint.",
+        "description": "Export up to 10,000 contacts for the current team as CSV or JSON. Optional status and disposable filtering match the list endpoint.",
         "operationId": "exportContacts",
         "parameters": [
           {
@@ -13276,7 +13275,7 @@
         "x-sdk-method": "list"
       },
       "post": {
-        "description": "Register a new sending domain. Returns the DNS records that must be configured before the domain can be verified.",
+        "description": "Register a new sending domain. Returns the DNS records that must be configured before the domain can be verified. Limited to 3 per hour per team (429 with Retry-After).",
         "operationId": "addDomain",
         "requestBody": {
           "content": {
@@ -13834,7 +13833,7 @@
         "x-sdk-method": "get"
       },
       "patch": {
-        "description": "Enable or disable inbound email for a verified domain (paid plans). Returns the MX record to publish and the receiving status: disabled, pending, active or failed. Requires the domain:write scope.",
+        "description": "Enable or disable inbound email for a verified domain (paid plans). Returns the MX record to publish and the receiving status: disabled, pending, active or failed. Requires the domain:write scope and an owner or admin.",
         "operationId": "updateDomainReceiving",
         "parameters": [
           {
@@ -15367,7 +15366,7 @@
     },
     "/v1/emails/receiving/{id}": {
       "delete": {
-        "description": "Remove the team's copy of a received email and its attachments. Requires the inbound:delete scope.",
+        "description": "Remove the team's copy of a received email and its attachments. Requires the inbound:delete scope and an owner or admin.",
         "operationId": "deleteReceivedEmail",
         "parameters": [
           {
@@ -22444,11 +22443,12 @@
                     "account": {
                       "properties": {
                         "status": {
+                          "description": "The account of the user who created the key.",
                           "example": "active",
                           "type": "string"
                         },
                         "tier": {
-                          "description": "The plan: free, starter, growth or scale.",
+                          "description": "The team's plan: free, starter, growth or scale. It is the plan of the owner who pays for the team, the same for every member's key, and rate_limit.per_second follows it.",
                           "example": "growth",
                           "type": "string"
                         }
@@ -22572,7 +22572,7 @@
     },
     "/v1/segments": {
       "get": {
-        "description": "Return manual contact segments for the current account.",
+        "description": "Return manual contact segments for the current team.",
         "operationId": "listSegments",
         "responses": {
           "200": {
@@ -23532,7 +23532,7 @@
     },
     "/v1/suppressions/{id}": {
       "delete": {
-        "description": "Remove a suppression. The address becomes eligible for future sends unless it is suppressed again.",
+        "description": "Remove a suppression. The address becomes eligible for future sends unless it is suppressed again. Requires the contact:write scope and an owner or admin.",
         "operationId": "deleteSuppression",
         "parameters": [
           {
@@ -25704,7 +25704,7 @@
     },
     "/v1/usage": {
       "get": {
-        "description": "Usage and plan limits in the same shape as Resend's GET /usage: emails in the last 24 hours and this month (with the reset time), contacts, segments, broadcasts this month, domains, and the rate limit. A null limit means no cap. Received mail does not count against the email limit, and prepaid credits are an extra field. On a team, the email quota and broadcast cap follow the team owner's plan and the domain limit the team's plan. Requires no scope.",
+        "description": "Usage and plan limits in the same shape as Resend's GET /usage: emails in the last 24 hours and this month (with the reset time), contacts, segments, broadcasts this month, domains, and the rate limit. A null limit means no cap. Received mail does not count against the email limit, and prepaid credits are an extra field. On a team, the email quota and the broadcast, segment and contact caps follow the team owner's plan and the domain limit the team's plan. Contacts and segments are counted per team. Requires no scope.",
         "operationId": "getUsage",
         "responses": {
           "200": {
@@ -25835,7 +25835,7 @@
         "x-sdk-method": "list"
       },
       "post": {
-        "description": "Register a new webhook endpoint. SMTPfast will POST event payloads to this URL when the specified events occur.",
+        "description": "Register a new webhook endpoint. SMTPfast will POST event payloads to this URL when the specified events occur. Webhooks need the Starter plan or higher (402 feature_not_in_plan on Free), and a team can have up to 5 (400 after that). Requires the webhook:write scope and an owner or admin.",
         "operationId": "createWebhook",
         "requestBody": {
           "content": {
@@ -25931,7 +25931,7 @@
     },
     "/v1/webhooks/{id}": {
       "delete": {
-        "description": "Remove a webhook endpoint. Its recorded deliveries are removed with it.",
+        "description": "Remove a webhook endpoint. Its recorded deliveries are removed with it. Requires the webhook:write scope and an owner or admin.",
         "operationId": "deleteWebhook",
         "parameters": [
           {
@@ -26055,7 +26055,7 @@
         "x-sdk-method": "update"
       },
       "put": {
-        "description": "Update the URL, events, or active status of an existing webhook endpoint.",
+        "description": "Update the URL, events, or active status of an existing webhook endpoint. Requires the webhook:write scope and an owner or admin.",
         "operationId": "updateWebhook",
         "parameters": [
           {
