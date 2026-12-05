@@ -10629,6 +10629,16 @@
             },
             "description": "Invalid or missing API key"
           },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Plan limit reached - upgrade the plan to add more"
+          },
           "403": {
             "content": {
               "application/json": {
@@ -10765,6 +10775,16 @@
               }
             },
             "description": "Invalid or missing API key"
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Plan limit reached - upgrade the plan to add more"
           },
           "403": {
             "content": {
@@ -14480,6 +14500,16 @@
             },
             "description": "Invalid or missing API key"
           },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Plan limit reached - upgrade the plan to add more"
+          },
           "403": {
             "content": {
               "application/json": {
@@ -14597,6 +14627,16 @@
               }
             },
             "description": "Invalid or missing API key"
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Plan limit reached - upgrade the plan to add more"
           },
           "403": {
             "content": {
