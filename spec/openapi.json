@@ -22482,13 +22482,23 @@
                   "properties": {
                     "account": {
                       "properties": {
+                        "plan_status": {
+                          "description": "paid, free, or none for a team that has no plan yet and cannot send until it chooses one or is granted the free plan.",
+                          "enum": [
+                            "paid",
+                            "free",
+                            "none"
+                          ],
+                          "example": "paid",
+                          "type": "string"
+                        },
                         "status": {
                           "description": "The account of the user who created the key.",
                           "example": "active",
                           "type": "string"
                         },
                         "tier": {
-                          "description": "The team's plan: free, starter, growth or scale. It is the plan of the owner who pays for the team, the same for every member's key, and rate_limit.per_second follows it.",
+                          "description": "The team's plan: free, starter, growth or scale, the same for every member's key; rate_limit.per_second follows it. A team that has no plan says free (see plan_status).",
                           "example": "growth",
                           "type": "string"
                         }
