@@ -172,7 +172,7 @@
                 "type": "integer"
               },
               "tier": {
-                "description": "The team's plan: free, starter, growth or scale. sent and limit are the quota of the owner who pays for the team, which every member's sends count against; delivered and bounced count the caller's own emails.",
+                "description": "The team's plan: free, starter, growth or scale. sent and limit are the team's own quota, which every member's sends count against; delivered and bounced count the team's emails.",
                 "example": "growth",
                 "type": "string"
               }
@@ -1720,7 +1720,7 @@
       "ContactList": {
         "properties": {
           "contact_limit": {
-            "description": "The team's contact limit: the plan of the owner who pays for the team, with any override for that owner",
+            "description": "The contact limit of the team's own plan, with any override for the team",
             "example": 50000,
             "type": "integer"
           },
@@ -1776,7 +1776,7 @@
             "type": "integer"
           },
           "tier": {
-            "description": "The team's plan (its paying owner's): free, starter, growth or scale.",
+            "description": "The team's own plan: free, starter, growth or scale.",
             "example": "growth",
             "type": "string"
           },
@@ -9022,7 +9022,7 @@
     },
     "/v1/billing": {
       "get": {
-        "description": "The plan the team runs on, its state in Stripe (billing interval, status, renewal or end date, a scheduled move to a smaller plan, a failed payment), usage this month against the plan's limits, and the price and limits of the next plan up. Only keys created by the team owner can call it, because billing is the owner's, as on the billing page. A team with more than one owner gets a 409 with code multiple_owners. Requires the billing:read scope.",
+        "description": "The plan the team runs on, its state in Stripe (billing interval, status, renewal or end date, a scheduled move to a smaller plan, a failed payment), usage this month against the plan's limits, and the price and limits of the next plan up. Each team has its own plan. Only keys created by an owner of the team, or by a member an owner gave billing access, can call it, as on the billing page; any other key with the right scope gets a 403 with code billing_manager_required. Requires the billing:read scope.",
         "operationId": "getBilling",
         "responses": {
           "200": {
@@ -9108,7 +9108,7 @@
     },
     "/v1/billing/checkout": {
       "post": {
-        "description": "Nothing is charged and no plan changes here: the response is a link for a person to open. Without a subscription it is a Stripe Checkout page. With one it is the billing page with the change open in its confirmation dialog, which shows the price before anything is charged. A subscription with an unpaid invoice, one that is set to end, or one with a smaller plan scheduled before an upgrade is refused with the reason. Only keys created by the team owner can call it, because billing is the owner's, as on the billing page. A team with more than one owner gets a 409 with code multiple_owners. Requires the billing:manage scope.",
+        "description": "Nothing is charged and no plan changes here: the response is a link for a person to open. Without a subscription it is a Stripe Checkout page. With one it is the billing page with the change open in its confirmation dialog, which shows the price before anything is charged. A subscription with an unpaid invoice, one that is set to end, or one with a smaller plan scheduled before an upgrade is refused with the reason. Each team has its own plan. Only keys created by an owner of the team, or by a member an owner gave billing access, can call it, as on the billing page; any other key with the right scope gets a 403 with code billing_manager_required. Requires the billing:manage scope.",
         "operationId": "createBillingCheckout",
         "requestBody": {
           "content": {
@@ -9237,7 +9237,7 @@
     },
     "/v1/billing/invoices": {
       "get": {
-        "description": "Invoices from Stripe, newest first. Page with after or before, set to an invoice id from the list. Only keys created by the team owner can call it, because billing is the owner's, as on the billing page. A team with more than one owner gets a 409 with code multiple_owners. Requires the billing:read scope.",
+        "description": "Invoices from Stripe, newest first. Page with after or before, set to an invoice id from the list. Each team has its own plan. Only keys created by an owner of the team, or by a member an owner gave billing access, can call it, as on the billing page; any other key with the right scope gets a 403 with code billing_manager_required. Requires the billing:read scope.",
         "operationId": "listBillingInvoices",
         "parameters": [
           {
@@ -9388,7 +9388,7 @@
     },
     "/v1/billing/portal": {
       "post": {
-        "description": "A Stripe billing portal link, for cards, invoices, billing details and cancelling. Plan changes are not offered there. With flow set to cancel it opens on the cancel page. Only keys created by the team owner can call it, because billing is the owner's, as on the billing page. A team with more than one owner gets a 409 with code multiple_owners. Requires the billing:manage scope.",
+        "description": "A Stripe billing portal link, for cards, invoices, billing details and cancelling. Plan changes are not offered there. With flow set to cancel it opens on the cancel page. Each team has its own plan. Only keys created by an owner of the team, or by a member an owner gave billing access, can call it, as on the billing page; any other key with the right scope gets a 403 with code billing_manager_required. Requires the billing:manage scope.",
         "operationId": "createBillingPortalSession",
         "requestBody": {
           "content": {
@@ -12224,7 +12224,7 @@
         "x-sdk-method": "list"
       },
       "post": {
-        "description": "Create one contact, or send { contacts: [...] } to create or update up to 500 at once. The single form returns 409 when the email already exists; the bulk form matches existing contacts by email and updates them. New contacts count against the team's contact limit, the plan of the owner who pays for the team; only new addresses count. Over the limit the request is refused whole with 402 and { error, used, limit }, plus attempted_new and would_be_over for the bulk form. A team already above a lower limit keeps its contacts. Supports firstName/lastName and first_name/last_name aliases for Resend compatibility.",
+        "description": "Create one contact, or send { contacts: [...] } to create or update up to 500 at once. The single form returns 409 when the email already exists; the bulk form matches existing contacts by email and updates them. New contacts count against the contact limit of the team's own plan; only new addresses count. Over the limit the request is refused whole with 402 and { error, used, limit }, plus attempted_new and would_be_over for the bulk form. A team already above a lower limit keeps its contacts. Supports firstName/lastName and first_name/last_name aliases for Resend compatibility.",
         "operationId": "createContact",
         "requestBody": {
           "content": {
@@ -24245,7 +24245,7 @@
     },
     "/v1/team/members/{id}": {
       "delete": {
-        "description": "Removes the person from the team and revokes their API keys for it. Team resources stay. You cannot remove yourself this way, and the last owner cannot be removed. The owner who pays for the team cannot be removed until they transfer ownership (409). Owner or admin only; requires the team:manage scope. Called with an API key, the member must be within the key's own access: every live key and connected app of the member has only scopes the calling key has, and the member is not an owner. A key never makes someone an admin or an owner. The dashboard is not limited this way.",
+        "description": "Removes the person from the team and revokes their API keys for it. Team resources stay. You cannot remove yourself this way, and the last owner cannot be removed. The owner marked Pays for team in the dashboard cannot be removed until they transfer ownership (409). Owner or admin only; requires the team:manage scope. Called with an API key, the member must be within the key's own access: every live key and connected app of the member has only scopes the calling key has, and the member is not an owner. A key never makes someone an admin or an owner. The dashboard is not limited this way.",
         "operationId": "removeTeamMember",
         "parameters": [
           {
@@ -24378,7 +24378,7 @@
         "x-sdk-method": "remove"
       },
       "patch": {
-        "description": "Send role, can_manage_billing, or both. Owners and admins can change roles under the same rules as the Members page (an admin cannot touch an owner, a team keeps at least one owner). The owner who pays for a team with several owners keeps the owner role until they transfer ownership: changing it answers 409. Only an owner can change billing access. The member gets an email when their role changes. Requires the team:manage scope. Called with an API key, the member must be within the key's own access: every live key and connected app of the member has only scopes the calling key has, and the member is not an owner. A key never makes someone an admin or an owner. The dashboard is not limited this way.",
+        "description": "Send role, can_manage_billing, or both. Owners and admins can change roles under the same rules as the Members page (an admin cannot touch an owner, a team keeps at least one owner). On a team with several owners, the one marked Pays for team in the dashboard keeps the owner role until they transfer ownership: changing it answers 409. Only an owner can change billing access. The member gets an email when their role changes. Requires the team:manage scope. Called with an API key, the member must be within the key's own access: every live key and connected app of the member has only scopes the calling key has, and the member is not an owner. A key never makes someone an admin or an owner. The dashboard is not limited this way.",
         "operationId": "updateTeamMember",
         "parameters": [
           {
@@ -25754,7 +25754,7 @@
     },
     "/v1/usage": {
       "get": {
-        "description": "Usage and plan limits in the same shape as Resend's GET /usage: emails in the last 24 hours and this month (with the reset time), contacts, segments, broadcasts this month, domains, and the rate limit. A null limit means no cap. Received mail does not count against the email limit, and prepaid credits are an extra field. On a team, the email quota and the broadcast, segment and contact caps follow the team owner's plan and the domain limit the team's plan. Contacts and segments are counted per team. Requires no scope.",
+        "description": "Usage and plan limits in the same shape as Resend's GET /usage: emails in the last 24 hours and this month (with the reset time), contacts, segments, broadcasts this month, domains, and the rate limit. A null limit means no cap. Received mail does not count against the email limit, and prepaid credits are an extra field. Every limit is the team's own: its plan, its monthly emails and its credits. Contacts and segments are counted per team. Requires no scope.",
         "operationId": "getUsage",
         "responses": {
           "200": {
