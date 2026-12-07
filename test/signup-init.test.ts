@@ -70,6 +70,9 @@ describe("smtpfast signup", () => {
     server = await api(signupRoutes());
     const r = await run(["signup", "--base-url", server.url], { tty: true, stdinTTY: true, stdin: "ada@example.com\nAda\n\n4831-0927\n4\n" });
     expect(r.stderr).toContain("Get the monthly product update email? [Y/n]");
+    expect(r.stderr).toContain(
+      "By signing up, you agree to our Terms (https://smtpfa.st/terms), Acceptable Use Policy (https://smtpfa.st/acceptable-use) and Privacy Policy (https://smtpfa.st/privacy).",
+    );
     expect(r.code).toBe(0);
     expect(paths(server)).toEqual(["POST /v1/cli/signup", "POST /v1/cli/signup/verify", "GET /v1/account/activation"]);
     expect(server.requests[0]!.json).toEqual({ email: "ada@example.com", name: "Ada", newsletter: true, client_name: `SMTPfast CLI ${VERSION}`, hostname: "test-host" });
@@ -122,6 +125,7 @@ describe("smtpfast signup", () => {
     const first = await run(["signup", "--email", "ada@example.com", "--send-only", "--base-url", server.url]);
     expect(first.code).toBe(0);
     expect(JSON.parse(first.stdout)).toMatchObject({ signup_id: SIGNUP_ID });
+    expect(first.stderr).toContain("By signing up, you agree to our Terms (https://smtpfa.st/terms)");
     expect(paths(server)).toEqual(["POST /v1/cli/signup"]);
     expect(existsSync(join(first.configHome, "smtpfast", "config.json"))).toBe(false);
 

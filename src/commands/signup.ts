@@ -323,9 +323,12 @@ export async function runSignup(session: Session, values: FlagValues, { fromInit
       if (name === undefined) name = (await prompt(ctx, "Your name (optional): ")) || undefined;
     }
     if (!email) throw new UsageError("Missing --email", "Pass the address for the new account with --email.");
-    // The signup form shows this as a ticked box; a person typing the address gets the same question.
+    // On by default in the CLI; a person typing the address is asked.
     let newsletter = bool(values, "newsletter");
     if (newsletter === undefined) newsletter = asked ? await confirm(ctx, "Get the monthly product update email?") : true;
+    out.err(
+      "By signing up, you agree to our Terms (https://smtpfa.st/terms), Acceptable Use Policy (https://smtpfa.st/acceptable-use) and Privacy Policy (https://smtpfa.st/privacy).",
+    );
     const started = await startSignup(session, settings.baseUrl, email, name, newsletter);
     signupId = started.signup_id;
     const minutes = Math.round((started.expires_in ?? 600) / 60);
