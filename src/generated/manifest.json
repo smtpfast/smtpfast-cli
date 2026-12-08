@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "specTitle": "SMTPfast API",
   "specVersion": "1.0.0",
-  "specHash": "c36b8c35ce4f60ebdcf494e50b8cc57466e6899621e95a387a24f50d13478942",
+  "specHash": "cb7471fce00a12b014cae4de8f04aa45dadc97a2ba0acab1a66ffaf8fade4575",
   "operationCount": 169,
   "groups": [
     {
@@ -6523,7 +6523,7 @@
       "group": "team",
       "command": "remove-member",
       "summary": "Remove a member",
-      "description": "Removes the person from the team and revokes their API keys for it. Team resources stay. You cannot remove yourself this way, and the last owner cannot be removed. The owner marked Pays for team in the dashboard cannot be removed until they transfer ownership (409). Owner or admin only; requires the team:manage scope. Called with an API key, the member must be within the key's own access: every live key and connected app of the member has only scopes the calling key has, and the member is not an owner. A key never makes someone an admin or an owner. The dashboard is not limited this way.",
+      "description": "Removes the person from the team and revokes their API keys for it. Team resources stay. You cannot remove yourself this way, and the last owner cannot be removed. While the account of the team's first owner is on hold, that owner cannot be removed or given another role (409). Owner or admin only; requires the team:manage scope. Called with an API key, the member must be within the key's own access: every live key and connected app of the member has only scopes the calling key has, and the member is not an owner. A key never makes someone an admin or an owner. The dashboard is not limited this way.",
       "tags": [
         "Team"
       ],
@@ -6573,7 +6573,7 @@
       "group": "team",
       "command": "update-member",
       "summary": "Change a member's role or billing access",
-      "description": "Send role, can_manage_billing, or both. Owners and admins can change roles under the same rules as the Members page (an admin cannot touch an owner, a team keeps at least one owner). On a team with several owners, the one marked Pays for team in the dashboard keeps the owner role until they transfer ownership: changing it answers 409. Only an owner can change billing access. The member gets an email when their role changes. Requires the team:manage scope. Called with an API key, the member must be within the key's own access: every live key and connected app of the member has only scopes the calling key has, and the member is not an owner. A key never makes someone an admin or an owner. The dashboard is not limited this way.",
+      "description": "Send role, can_manage_billing, or both. Owners and admins can change roles under the same rules as the Members page (an admin cannot touch an owner, a team keeps at least one owner). Only an owner can change billing access. The member gets an email when their role changes. Requires the team:manage scope. Called with an API key, the member must be within the key's own access: every live key and connected app of the member has only scopes the calling key has, and the member is not an owner. A key never makes someone an admin or an owner. The dashboard is not limited this way.",
       "tags": [
         "Team"
       ],
