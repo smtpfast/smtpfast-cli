@@ -27,6 +27,12 @@ npx smtpfast --help        # run it without installing
 npm install -g smtpfast    # or install it
 ```
 
+With Homebrew on macOS or Linux (no Node needed):
+
+```sh
+brew install smtpfast/tap/smtpfast
+```
+
 Or download a standalone binary from the [latest release](https://github.com/smtpfast/smtpfast-cli/releases/latest). It does not need Node.
 
 ```sh
