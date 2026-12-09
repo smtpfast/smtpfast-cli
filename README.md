@@ -381,7 +381,7 @@ Manage and verify sending domains, and the custom link domains under them
 | `smtpfast domains list` | `GET /v1/domains` | List domains |
 | `smtpfast domains start-cloudflare-connect <id>` | `POST /v1/domains/{id}/domain-connect/cloudflare` | Set up sending DNS on Cloudflare in one click |
 | `smtpfast domains start-cloudflare-inbound-connect <id>` | `POST /v1/domains/{id}/domain-connect/cloudflare-inbound` | Set up receiving DNS on Cloudflare in one click |
-| `smtpfast domains update-receiving <id>` | `PATCH /v1/domains/{id}` | Turn inbound receiving on or off |
+| `smtpfast domains update-receiving <id>` | `PATCH /v1/domains/{id}` | Update domain settings |
 | `smtpfast domains verify <id-or-name>` | `POST /v1/domains/{id}/verify` | Verify a domain, and optionally wait until its DNS records pass (hand-written) |
 
 #### emails

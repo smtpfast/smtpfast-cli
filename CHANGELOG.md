@@ -2,6 +2,14 @@
 
 All notable changes to the smtpfast CLI. The spec sync workflow adds an entry for each release it publishes.
 
+## [0.21.0] - 2026-12-09
+
+Updated from the live API spec.
+
+### Changed commands
+
+- `smtpfast domains update-receiving`: new flags --feedback-forwarding; now optional: --receiving-enabled
+
 ## [0.20.4] - 2026-12-08
 
 Updated from the live API spec.

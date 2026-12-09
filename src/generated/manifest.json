@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "specTitle": "SMTPfast API",
   "specVersion": "1.0.0",
-  "specHash": "cb7471fce00a12b014cae4de8f04aa45dadc97a2ba0acab1a66ffaf8fade4575",
+  "specHash": "11794cd62b4d8f433f0f69d54b41063d1e1c1896dc7c5486b47bb1616e23f753",
   "operationCount": 169,
   "groups": [
     {
@@ -2585,8 +2585,8 @@
       "path": "/v1/domains/{id}",
       "group": "domains",
       "command": "update-receiving",
-      "summary": "Turn inbound receiving on or off",
-      "description": "Enable or disable inbound email for a verified domain (paid plans). Returns the MX record to publish and the receiving status: disabled, pending, active or failed. Requires the domain:write scope and an owner or admin.",
+      "summary": "Update domain settings",
+      "description": "Change one domain setting per request: send receiving_enabled or feedback_forwarding. receiving_enabled turns inbound email on or off for a verified domain (paid plans) and returns the MX record to publish and the receiving status: disabled, pending, active or failed. feedback_forwarding turns the email provider's raw bounce and complaint copies to your Return-Path address on or off; bounces and complaints always show in the dashboard and webhooks. Requires the domain:write scope and an owner or admin.",
       "tags": [
         "Domains",
         "Receiving"
@@ -2609,11 +2609,19 @@
         "type": "object",
         "fields": [
           {
+            "name": "feedback_forwarding",
+            "flag": "feedback-forwarding",
+            "in": "body",
+            "type": "boolean",
+            "required": false,
+            "description": "Email bounce and complaint copies to the Return-Path address. Off for new domains."
+          },
+          {
             "name": "receiving_enabled",
             "flag": "receiving-enabled",
             "in": "body",
             "type": "boolean",
-            "required": true
+            "required": false
           }
         ]
       }
@@ -6366,10 +6374,11 @@
           "in": "query",
           "type": "string",
           "required": false,
-          "description": "Filter by suppression reason",
+          "description": "Filter by suppression reason. soft_bounce_repeat: suppressed after 3 soft bounces in a row with no delivery in between.",
           "enum": [
             "all",
             "hard_bounce",
+            "soft_bounce_repeat",
             "complaint",
             "manual",
             "unsubscribe"
@@ -7291,7 +7300,9 @@
               "contact.subscribed",
               "inbox.email.received",
               "inbox.thread.assigned",
-              "inbox.thread.unassigned"
+              "inbox.thread.unassigned",
+              "blocklist.listed",
+              "blocklist.delisted"
             ],
             "example": "email.delivered,email.bounced"
           },
@@ -7663,7 +7674,9 @@
               "contact.subscribed",
               "inbox.email.received",
               "inbox.thread.assigned",
-              "inbox.thread.unassigned"
+              "inbox.thread.unassigned",
+              "blocklist.listed",
+              "blocklist.delisted"
             ],
             "example": "email.delivered,email.bounced"
           },
@@ -7874,7 +7887,9 @@
               "contact.subscribed",
               "inbox.email.received",
               "inbox.thread.assigned",
-              "inbox.thread.unassigned"
+              "inbox.thread.unassigned",
+              "blocklist.listed",
+              "blocklist.delisted"
             ],
             "example": "email.delivered,email.bounced"
           },

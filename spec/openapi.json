@@ -197,7 +197,7 @@
                     "type": "integer"
                   },
                   "hard_bounced": {
-                    "description": "Bounce events SES marked Permanent or Undetermined, not counting refusals by the SES account-level suppression list",
+                    "description": "Bounce events SES marked Permanent or Undetermined, not counting refusals by an SES suppression list (OnAccountSuppressionList, OnTenantSuppressionList)",
                     "type": "integer"
                   },
                   "sent": {
@@ -2757,7 +2757,9 @@
                 "contact.subscribed",
                 "inbox.email.received",
                 "inbox.thread.assigned",
-                "inbox.thread.unassigned"
+                "inbox.thread.unassigned",
+                "blocklist.listed",
+                "blocklist.delisted"
               ],
               "type": "string"
             },
@@ -2977,6 +2979,10 @@
               "type": "object"
             },
             "type": "array"
+          },
+          "feedback_forwarding": {
+            "description": "GET /v1/domains/{id} only. True when the email provider also emails raw bounce and complaint copies to the Return-Path address. Off for new domains; change it with PATCH /v1/domains/{id}.",
+            "type": "boolean"
           },
           "id": {
             "example": "dom_xyz789",
@@ -6052,6 +6058,7 @@
       "Suppression": {
         "properties": {
           "bounce_type": {
+            "description": "permanent for a hard bounce; transient or undetermined for soft_bounce_repeat",
             "example": "permanent",
             "type": [
               "string",
@@ -6104,8 +6111,10 @@
             "type": "string"
           },
           "reason": {
+            "description": "soft_bounce_repeat: the address soft-bounced 3 times in a row with no delivery in between. metadata.softBounces and metadata.bounceSubType carry the details, diagnostic_code the last reply.",
             "enum": [
               "hard_bounce",
+              "soft_bounce_repeat",
               "complaint",
               "manual",
               "unsubscribe"
@@ -6158,7 +6167,7 @@
       "SuppressionDeleted": {
         "properties": {
           "account_list": {
-            "description": "What happened at Amazon SES's account-level suppression list. Hard-bounce and complaint suppressions are released there too (removed, or absent when SES no longer had it); manual and unsubscribe suppressions are team-specific and skipped. failed means the local suppression is gone but SES could not be updated; a later send to the address may still bounce as OnAccountSuppressionList.",
+            "description": "What happened at Amazon SES's suppression list: the account-level list, or your team's own list at SES once your team has one. Hard-bounce and complaint suppressions are released there too (removed, or absent when SES no longer had it); manual and unsubscribe suppressions are team-specific and skipped. failed means the local suppression is gone but SES could not be updated; a later send to the address may still bounce as OnAccountSuppressionList or OnTenantSuppressionList.",
             "enum": [
               "removed",
               "absent",
@@ -7234,7 +7243,9 @@
                 "contact.subscribed",
                 "inbox.email.received",
                 "inbox.thread.assigned",
-                "inbox.thread.unassigned"
+                "inbox.thread.unassigned",
+                "blocklist.listed",
+                "blocklist.delisted"
               ],
               "type": "string"
             },
@@ -7556,7 +7567,9 @@
                 "contact.subscribed",
                 "inbox.email.received",
                 "inbox.thread.assigned",
-                "inbox.thread.unassigned"
+                "inbox.thread.unassigned",
+                "blocklist.listed",
+                "blocklist.delisted"
               ],
               "type": "string"
             },
@@ -7800,7 +7813,9 @@
                 "contact.subscribed",
                 "inbox.email.received",
                 "inbox.thread.assigned",
-                "inbox.thread.unassigned"
+                "inbox.thread.unassigned",
+                "blocklist.listed",
+                "blocklist.delisted"
               ],
               "type": "string"
             },
@@ -13853,7 +13868,7 @@
         "x-sdk-method": "get"
       },
       "patch": {
-        "description": "Enable or disable inbound email for a verified domain (paid plans). Returns the MX record to publish and the receiving status: disabled, pending, active or failed. Requires the domain:write scope and an owner or admin.",
+        "description": "Change one domain setting per request: send receiving_enabled or feedback_forwarding. receiving_enabled turns inbound email on or off for a verified domain (paid plans) and returns the MX record to publish and the receiving status: disabled, pending, active or failed. feedback_forwarding turns the email provider's raw bounce and complaint copies to your Return-Path address on or off; bounces and complaints always show in the dashboard and webhooks. Requires the domain:write scope and an owner or admin.",
         "operationId": "updateDomainReceiving",
         "parameters": [
           {
@@ -13871,13 +13886,14 @@
             "application/json": {
               "schema": {
                 "properties": {
+                  "feedback_forwarding": {
+                    "description": "Email bounce and complaint copies to the Return-Path address. Off for new domains.",
+                    "type": "boolean"
+                  },
                   "receiving_enabled": {
                     "type": "boolean"
                   }
                 },
-                "required": [
-                  "receiving_enabled"
-                ],
                 "type": "object"
               }
             }
@@ -13890,6 +13906,10 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "feedback_forwarding": {
+                      "description": "Present when feedback_forwarding was sent",
+                      "type": "boolean"
+                    },
                     "id": {
                       "type": "string"
                     },
@@ -13901,7 +13921,7 @@
                 }
               }
             },
-            "description": "Receiving settings"
+            "description": "The settings that were changed"
           },
           "400": {
             "content": {
@@ -13983,6 +14003,16 @@
             },
             "description": "Internal server error"
           },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -13994,7 +14024,7 @@
             "description": "Stripe could not be reached - retry shortly"
           }
         },
-        "summary": "Turn inbound receiving on or off",
+        "summary": "Update domain settings",
         "tags": [
           "Domains",
           "Receiving"
@@ -23200,7 +23230,7 @@
             }
           },
           {
-            "description": "Filter by suppression reason",
+            "description": "Filter by suppression reason. soft_bounce_repeat: suppressed after 3 soft bounces in a row with no delivery in between.",
             "in": "query",
             "name": "reason",
             "schema": {
@@ -23208,6 +23238,7 @@
               "enum": [
                 "all",
                 "hard_bounce",
+                "soft_bounce_repeat",
                 "complaint",
                 "manual",
                 "unsubscribe"
