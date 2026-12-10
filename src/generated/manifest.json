@@ -2,8 +2,8 @@
   "manifestVersion": 1,
   "specTitle": "SMTPfast API",
   "specVersion": "1.0.0",
-  "specHash": "11794cd62b4d8f433f0f69d54b41063d1e1c1896dc7c5486b47bb1616e23f753",
-  "operationCount": 169,
+  "specHash": "534e16284fba6000cd85a1d29f2629a9b3cea7aca337efc0533406b22278696e",
+  "operationCount": 189,
   "groups": [
     {
       "name": "account",
@@ -16,6 +16,10 @@
     {
       "name": "api-keys",
       "description": "Create, list, and revoke API keys"
+    },
+    {
+      "name": "automations",
+      "description": "Flows each contact goes through on their own: a trigger, then emails, waits and conditions, in Resend-compatible steps and connections"
     },
     {
       "name": "billing",
@@ -44,6 +48,10 @@
     {
       "name": "emails",
       "description": "Send and track transactional emails"
+    },
+    {
+      "name": "events",
+      "description": "Manage subscribers, subscription status, and custom properties"
     },
     {
       "name": "forms",
@@ -538,6 +546,590 @@
               "transactional",
               "marketing"
             ]
+          }
+        ]
+      }
+    },
+    {
+      "operationId": "activateAutomation",
+      "method": "POST",
+      "path": "/v1/automations/{id}/activate",
+      "group": "automations",
+      "command": "activate",
+      "summary": "Activate an automation",
+      "description": "Start a published automation: from now on it emails real people. The team must be able to send, every sender domain must be verified, and the plan must allow another active automation (402 when it does not). Activating a paused automation resumes it. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+      "tags": [
+        "Automations"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The automation id"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "archiveAutomation",
+      "method": "POST",
+      "path": "/v1/automations/{id}/archive",
+      "group": "automations",
+      "command": "archive",
+      "summary": "Archive an automation",
+      "description": "End a paused automation for good: every live run exits, and the automation and its numbers become read-only. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+      "tags": [
+        "Automations"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The automation id"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "cancelAutomationRun",
+      "method": "POST",
+      "path": "/v1/automations/{id}/runs/{runId}/cancel",
+      "group": "automations",
+      "command": "cancel-run",
+      "summary": "Cancel an automation run",
+      "description": "End a live run; it exits with the reason manual. Cancelling an exited run changes nothing; a completed or failed run answers 422. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+      "tags": [
+        "Automations"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The automation id"
+        },
+        {
+          "name": "runId",
+          "flag": "run-id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The run id"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "createAutomation",
+      "method": "POST",
+      "path": "/v1/automations",
+      "group": "automations",
+      "command": "create",
+      "summary": "Create an automation",
+      "description": "Create a draft. Without steps it starts with a manual trigger. The definition is checked for shape and limits (at most 25 steps, a tree, conditions nested 3 deep, waits up to 90 days each and 365 in total); content, senders and references are checked when it is published. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+      "tags": [
+        "Automations"
+      ],
+      "pathParams": [],
+      "queryParams": [],
+      "headerParams": [],
+      "body": {
+        "required": true,
+        "contentType": "application/json",
+        "type": "object",
+        "fields": [
+          {
+            "name": "connections",
+            "flag": "connections",
+            "in": "body",
+            "type": "array",
+            "required": false,
+            "items": "object"
+          },
+          {
+            "name": "description",
+            "flag": "description",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "nullable": true
+          },
+          {
+            "name": "name",
+            "flag": "name",
+            "in": "body",
+            "type": "string",
+            "required": true,
+            "example": "Welcome series"
+          },
+          {
+            "name": "settings",
+            "flag": "settings",
+            "in": "body",
+            "type": "object",
+            "required": false,
+            "description": "Re-entry, goal, exits, send window, and the default sender, topic and tracking.",
+            "example": "{\"from\":\"Acme <hello@yourdomain.com>\",\"reentry\":\"once\"}"
+          },
+          {
+            "name": "steps",
+            "flag": "steps",
+            "in": "body",
+            "type": "array",
+            "required": false,
+            "items": "object"
+          }
+        ]
+      }
+    },
+    {
+      "operationId": "deleteAutomation",
+      "method": "DELETE",
+      "path": "/v1/automations/{id}",
+      "group": "automations",
+      "command": "delete",
+      "summary": "Delete an automation",
+      "description": "Delete a draft that never ran, or an archived automation, with its runs. Others answer 409: pause and archive them first. Sent emails stay in the log. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+      "tags": [
+        "Automations"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The automation id"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "getAutomation",
+      "method": "GET",
+      "path": "/v1/automations/{id}",
+      "group": "automations",
+      "command": "get",
+      "summary": "Get an automation",
+      "description": "The draft (steps, connections, settings), the published version that runs, and the status. Available to teams with automations enabled; other teams get 404. Requires the email:read scope.",
+      "tags": [
+        "Automations"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The automation id"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "getAutomationMetrics",
+      "method": "GET",
+      "path": "/v1/automations/{id}/metrics",
+      "group": "automations",
+      "command": "get-metrics",
+      "summary": "Get automation metrics",
+      "description": "For runs that started in the window: how many entered, are running, completed, exited (by reason), failed and reached the goal, and per step what was sent, skipped, delivered, opened, clicked and bounced, the yes and no of each condition, and how many runs wait there now. Test runs are left out. Available to teams with automations enabled; other teams get 404. Requires the email:read scope.",
+      "tags": [
+        "Automations"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The automation id"
+        }
+      ],
+      "queryParams": [
+        {
+          "name": "from",
+          "flag": "from",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "Start of the window (ISO 8601); defaults to 30 days before to"
+        },
+        {
+          "name": "to",
+          "flag": "to",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "End of the window (ISO 8601); defaults to now"
+        },
+        {
+          "name": "version",
+          "flag": "query-version",
+          "in": "query",
+          "type": "integer",
+          "required": false,
+          "description": "Only runs of this published version"
+        }
+      ],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "getAutomationRun",
+      "method": "GET",
+      "path": "/v1/automations/{id}/runs/{runId}",
+      "group": "automations",
+      "command": "get-run",
+      "summary": "Get an automation run",
+      "description": "One run and what each of its steps did. Available to teams with automations enabled; other teams get 404. Requires the email:read scope.",
+      "tags": [
+        "Automations"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The automation id"
+        },
+        {
+          "name": "runId",
+          "flag": "run-id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The run id"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "listAutomations",
+      "method": "GET",
+      "path": "/v1/automations",
+      "group": "automations",
+      "command": "list",
+      "summary": "List automations",
+      "description": "The team's automations, newest first, with their live runs and the last 30 days' entries, completions and goals. Filter by status; page with limit and after. Available to teams with automations enabled; other teams get 404. Requires the email:read scope.",
+      "tags": [
+        "Automations"
+      ],
+      "pathParams": [],
+      "queryParams": [
+        {
+          "name": "after",
+          "flag": "after",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "The id of the last automation of the previous page"
+        },
+        {
+          "name": "limit",
+          "flag": "limit",
+          "in": "query",
+          "type": "integer",
+          "required": false,
+          "default": 20
+        },
+        {
+          "name": "status",
+          "flag": "status",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "draft, active, paused or archived, comma-separated. Resend's enabled (active) and disabled (draft and paused) work too."
+        }
+      ],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "pauseAutomation",
+      "method": "POST",
+      "path": "/v1/automations/{id}/pause",
+      "group": "automations",
+      "command": "pause",
+      "summary": "Pause an automation",
+      "description": "Stop an active automation. Runs stay where they are, and contacts who would enter in the next 24 hours wait for a resume. Pausing a paused automation changes nothing. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+      "tags": [
+        "Automations"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The automation id"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "publishAutomation",
+      "method": "POST",
+      "path": "/v1/automations/{id}/publish",
+      "group": "automations",
+      "command": "publish",
+      "summary": "Publish an automation",
+      "description": "Check the draft in full and save it as a new version: every email needs a subject, a body with {{unsubscribe_url}} and a sender; segments, topics and forms must be the team's; each email is rendered and passes the same content checks as any send. An active automation's new runs use the new version; runs already in progress keep theirs. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+      "tags": [
+        "Automations"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The automation id"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "resumeAutomation",
+      "method": "POST",
+      "path": "/v1/automations/{id}/resume",
+      "group": "automations",
+      "command": "resume",
+      "summary": "Resume an automation",
+      "description": "Start a paused automation again, with the same checks as activate. Emails a run reaches later than the step's max_late_hours are skipped. A pause for a suspension is lifted by support only. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+      "tags": [
+        "Automations"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The automation id"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "listAutomationRuns",
+      "method": "GET",
+      "path": "/v1/automations/{id}/runs",
+      "group": "automations",
+      "command": "runs",
+      "summary": "List automation runs",
+      "description": "Each contact's run through the automation, newest first. Filter by status (running, completed, exited, failed; comma-separated), contact_id or email; page with limit and after. Available to teams with automations enabled; other teams get 404. Requires the email:read scope.",
+      "tags": [
+        "Automations"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The automation id"
+        }
+      ],
+      "queryParams": [
+        {
+          "name": "after",
+          "flag": "after",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "The id of the last run of the previous page"
+        },
+        {
+          "name": "contact_id",
+          "flag": "contact-id",
+          "in": "query",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "email",
+          "flag": "email",
+          "in": "query",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "flag": "limit",
+          "in": "query",
+          "type": "integer",
+          "required": false,
+          "default": 20
+        },
+        {
+          "name": "status",
+          "flag": "status",
+          "in": "query",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "startAutomationRun",
+      "method": "POST",
+      "path": "/v1/automations/{id}/runs",
+      "group": "automations",
+      "command": "start-run",
+      "summary": "Start an automation run",
+      "description": "Put one existing contact into an active automation, whatever its trigger. The entry filter, consent, the re-entry rule and the hourly entry cap apply. test: true runs it with every wait cut to one minute, for a team member's own address only. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+      "tags": [
+        "Automations"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The automation id"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": {
+        "required": true,
+        "contentType": "application/json",
+        "type": "object",
+        "fields": [
+          {
+            "name": "contact_id",
+            "flag": "contact-id",
+            "in": "body",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "email",
+            "flag": "email",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "example": "jane@example.com"
+          },
+          {
+            "name": "test",
+            "flag": "test",
+            "in": "body",
+            "type": "boolean",
+            "required": false,
+            "description": "Waits of one minute; only for a team member's own address",
+            "default": false
+          }
+        ]
+      }
+    },
+    {
+      "operationId": "updateAutomation",
+      "method": "PATCH",
+      "path": "/v1/automations/{id}",
+      "group": "automations",
+      "command": "update",
+      "summary": "Update an automation",
+      "description": "Change the name, the description or the draft. Send steps and connections together. A live automation runs its published version until the draft is published. Refused for an archived automation. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+      "tags": [
+        "Automations"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The automation id"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": {
+        "required": true,
+        "contentType": "application/json",
+        "type": "object",
+        "fields": [
+          {
+            "name": "connections",
+            "flag": "connections",
+            "in": "body",
+            "type": "array",
+            "required": false,
+            "items": "object"
+          },
+          {
+            "name": "description",
+            "flag": "description",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "nullable": true
+          },
+          {
+            "name": "name",
+            "flag": "name",
+            "in": "body",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "settings",
+            "flag": "settings",
+            "in": "body",
+            "type": "object",
+            "required": false,
+            "description": "Re-entry, goal, exits, send window, and the default sender, topic and tracking.",
+            "example": "{\"from\":\"Acme <hello@yourdomain.com>\",\"reentry\":\"once\"}"
+          },
+          {
+            "name": "steps",
+            "flag": "steps",
+            "in": "body",
+            "type": "array",
+            "required": false,
+            "items": "object"
           }
         ]
       }
@@ -1921,6 +2513,15 @@
             "example": "clx_segment123"
           },
           {
+            "name": "trigger_automations",
+            "flag": "trigger-automations",
+            "in": "body",
+            "type": "boolean",
+            "required": false,
+            "description": "Start the automations that listen to new contacts and segment joins, for the contacts this request adds. Off by default, so an import starts none.",
+            "default": false
+          },
+          {
             "name": "unsubscribed",
             "flag": "unsubscribed",
             "in": "body",
@@ -3187,6 +3788,276 @@
             "type": "string",
             "required": true,
             "description": "New send time in ISO 8601. Must be in the future and within 30 days."
+          }
+        ]
+      }
+    },
+    {
+      "operationId": "validateEmail",
+      "method": "POST",
+      "path": "/v1/emails/validate",
+      "group": "emails",
+      "command": "validate",
+      "summary": "Validate an email address",
+      "description": "Check whether an address can receive mail before you send to it or store it. Our free checks run first (syntax, a list of disposable domains, and whether the domain can take mail); when they answer, nothing is charged (source local). An address this team itself had a paid check of in the last 30 days comes from the cache, also free (source cache); another team's checks never count. Every other address is a paid check of 15 email credits from the team's prepaid credits (source ses), never from the monthly email allowance; without enough credits the answer is 402 and nothing is charged. A check that SES cannot answer is refunded. Paid plans only, with at least one verified sending domain (403 otherwise). Each team may check a number of addresses per UTC day (every source counts, a lower number in the team's first 14 days); past it the answer is 429 until midnight UTC. Send an Idempotency-Key header to make a retry safe: within 24 hours the same key and body return the first answer without charging again, and a different body with that key is a 409. A key limited to inboxes, recipients or a send limit is refused with 403. When SES cannot answer a single check the answer is 503 with Retry-After, and nothing is charged. Available to teams with email validation enabled; other teams get 404. Requires the email:send scope.",
+      "tags": [
+        "Emails"
+      ],
+      "idempotencyKey": true,
+      "pathParams": [],
+      "queryParams": [],
+      "headerParams": [],
+      "body": {
+        "required": true,
+        "contentType": "application/json",
+        "type": "object",
+        "fields": [
+          {
+            "name": "email",
+            "flag": "email",
+            "in": "body",
+            "type": "string",
+            "required": true,
+            "example": "jane@example.org"
+          }
+        ]
+      }
+    },
+    {
+      "operationId": "validateEmailBatch",
+      "method": "POST",
+      "path": "/v1/emails/validate/batch",
+      "group": "emails",
+      "command": "validate-batch",
+      "summary": "Validate up to 100 addresses",
+      "description": "Check up to 100 addresses in one request; the same address twice is checked once. Our free checks run first (syntax, a list of disposable domains, and whether the domain can take mail); when they answer, nothing is charged (source local). An address this team itself had a paid check of in the last 30 days comes from the cache, also free (source cache); another team's checks never count. Every other address is a paid check of 15 email credits from the team's prepaid credits (source ses), never from the monthly email allowance; without enough credits the answer is 402 and nothing is charged. A check that SES cannot answer is refunded. Paid plans only, with at least one verified sending domain (403 otherwise). Each team may check a number of addresses per UTC day (every source counts, a lower number in the team's first 14 days); past it the answer is 429 until midnight UTC. Send an Idempotency-Key header to make a retry safe: within 24 hours the same key and body return the first answer without charging again, and a different body with that key is a 409. A key limited to inboxes, recipients or a send limit is refused with 403. The credits for every paid check in the batch are taken together, so a batch the credits do not cover is refused whole. An address SES cannot answer comes back unknown with credits_used 0. Available to teams with email validation enabled; other teams get 404. Requires the email:send scope.",
+      "tags": [
+        "Emails"
+      ],
+      "idempotencyKey": true,
+      "pathParams": [],
+      "queryParams": [],
+      "headerParams": [],
+      "body": {
+        "required": true,
+        "contentType": "application/json",
+        "type": "object",
+        "fields": [
+          {
+            "name": "emails",
+            "flag": "emails",
+            "in": "body",
+            "type": "array",
+            "required": true,
+            "items": "string",
+            "example": "jane@example.org,info@example.net"
+          }
+        ]
+      }
+    },
+    {
+      "operationId": "createEvent",
+      "method": "POST",
+      "path": "/v1/events",
+      "group": "events",
+      "command": "create",
+      "summary": "Send an event",
+      "description": "Record that a contact did something. The event starts automations that listen to it, counts toward their goals and answers \"did this happen\" in their conditions. Name the contact by email or contact_id; an unknown email is a 404 unless create_contact is true, which adds the contact (it counts toward the contact limit and opts it in to no topic). Send an Idempotency-Key header to make a retry safe: within 24 hours the same key and request return the same event, and a different request with that key is a 409. Each team may send a number of events per UTC day set by its plan; past it the answer is 429 until midnight UTC. Events are kept 30 days. Available to teams with automations enabled; other teams get 404. Requires the contact:write scope.",
+      "tags": [
+        "Contacts"
+      ],
+      "idempotencyKey": true,
+      "pathParams": [],
+      "queryParams": [],
+      "headerParams": [],
+      "body": {
+        "required": true,
+        "contentType": "application/json",
+        "type": "object",
+        "fields": [
+          {
+            "name": "contact_id",
+            "flag": "contact-id",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "The contact, by id"
+          },
+          {
+            "name": "create_contact",
+            "flag": "create-contact",
+            "in": "body",
+            "type": "boolean",
+            "required": false,
+            "description": "Add the contact when the email is not one yet",
+            "default": false
+          },
+          {
+            "name": "email",
+            "flag": "email",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "The contact, by address",
+            "example": "jane@example.com"
+          },
+          {
+            "name": "event",
+            "flag": "event",
+            "in": "body",
+            "type": "string",
+            "required": true,
+            "description": "The event name; name is accepted too. The smtpfast: prefix is reserved.",
+            "example": "signed_up"
+          },
+          {
+            "name": "occurred_at",
+            "flag": "occurred-at",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "When it happened, within the last 30 days. Defaults to now."
+          },
+          {
+            "name": "payload",
+            "flag": "payload",
+            "in": "body",
+            "type": "object",
+            "required": false,
+            "description": "Event properties, at most 8 KB; properties is accepted too. Automation conditions and filters read them as event.<key>.",
+            "example": "{\"source\":\"checkout\"}"
+          }
+        ]
+      }
+    },
+    {
+      "operationId": "listEvents",
+      "method": "GET",
+      "path": "/v1/events",
+      "group": "events",
+      "command": "list",
+      "summary": "List events",
+      "description": "The team's events of the last 30 days, newest first, to check that an event arrived. Filter by contact_id, email or event name; page with limit and after (an event id). Available to teams with automations enabled; other teams get 404. Requires the contact:read scope.",
+      "tags": [
+        "Contacts"
+      ],
+      "pathParams": [],
+      "queryParams": [
+        {
+          "name": "after",
+          "flag": "after",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "The id of the last event of the previous page"
+        },
+        {
+          "name": "contact_id",
+          "flag": "contact-id",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "Only this contact's events"
+        },
+        {
+          "name": "email",
+          "flag": "email",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "Only the events of the contact with this address"
+        },
+        {
+          "name": "limit",
+          "flag": "limit",
+          "in": "query",
+          "type": "integer",
+          "required": false,
+          "default": 20
+        },
+        {
+          "name": "name",
+          "flag": "name",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "Only events with this name"
+        }
+      ],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "sendEvent",
+      "method": "POST",
+      "path": "/v1/events/send",
+      "group": "events",
+      "command": "send",
+      "summary": "Send an event (Resend path)",
+      "description": "The same as POST /v1/events, at Resend's path. Record that a contact did something. The event starts automations that listen to it, counts toward their goals and answers \"did this happen\" in their conditions. Name the contact by email or contact_id; an unknown email is a 404 unless create_contact is true, which adds the contact (it counts toward the contact limit and opts it in to no topic). Send an Idempotency-Key header to make a retry safe: within 24 hours the same key and request return the same event, and a different request with that key is a 409. Each team may send a number of events per UTC day set by its plan; past it the answer is 429 until midnight UTC. Events are kept 30 days. Available to teams with automations enabled; other teams get 404. Requires the contact:write scope.",
+      "tags": [
+        "Contacts"
+      ],
+      "idempotencyKey": true,
+      "pathParams": [],
+      "queryParams": [],
+      "headerParams": [],
+      "body": {
+        "required": true,
+        "contentType": "application/json",
+        "type": "object",
+        "fields": [
+          {
+            "name": "contact_id",
+            "flag": "contact-id",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "The contact, by id"
+          },
+          {
+            "name": "create_contact",
+            "flag": "create-contact",
+            "in": "body",
+            "type": "boolean",
+            "required": false,
+            "description": "Add the contact when the email is not one yet",
+            "default": false
+          },
+          {
+            "name": "email",
+            "flag": "email",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "The contact, by address",
+            "example": "jane@example.com"
+          },
+          {
+            "name": "event",
+            "flag": "event",
+            "in": "body",
+            "type": "string",
+            "required": true,
+            "description": "The event name; name is accepted too. The smtpfast: prefix is reserved.",
+            "example": "signed_up"
+          },
+          {
+            "name": "occurred_at",
+            "flag": "occurred-at",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "When it happened, within the last 30 days. Defaults to now."
+          },
+          {
+            "name": "payload",
+            "flag": "payload",
+            "in": "body",
+            "type": "object",
+            "required": false,
+            "description": "Event properties, at most 8 KB; properties is accepted too. Automation conditions and filters read them as event.<key>.",
+            "example": "{\"source\":\"checkout\"}"
           }
         ]
       }
@@ -6374,11 +7245,12 @@
           "in": "query",
           "type": "string",
           "required": false,
-          "description": "Filter by suppression reason. soft_bounce_repeat: suppressed after 3 soft bounces in a row with no delivery in between.",
+          "description": "Filter by suppression reason. soft_bounce_repeat: suppressed after 3 soft bounces in a row with no delivery in between. failed_validation: Amazon SES refused the address as undeliverable before sending.",
           "enum": [
             "all",
             "hard_bounce",
             "soft_bounce_repeat",
+            "failed_validation",
             "complaint",
             "manual",
             "unsubscribe"
@@ -7302,7 +8174,12 @@
               "inbox.thread.assigned",
               "inbox.thread.unassigned",
               "blocklist.listed",
-              "blocklist.delisted"
+              "blocklist.delisted",
+              "automation.enrolled",
+              "automation.exited",
+              "automation.completed",
+              "automation.goal_reached",
+              "automation.paused"
             ],
             "example": "email.delivered,email.bounced"
           },
@@ -7676,7 +8553,12 @@
               "inbox.thread.assigned",
               "inbox.thread.unassigned",
               "blocklist.listed",
-              "blocklist.delisted"
+              "blocklist.delisted",
+              "automation.enrolled",
+              "automation.exited",
+              "automation.completed",
+              "automation.goal_reached",
+              "automation.paused"
             ],
             "example": "email.delivered,email.bounced"
           },
@@ -7889,7 +8771,12 @@
               "inbox.thread.assigned",
               "inbox.thread.unassigned",
               "blocklist.listed",
-              "blocklist.delisted"
+              "blocklist.delisted",
+              "automation.enrolled",
+              "automation.exited",
+              "automation.completed",
+              "automation.goal_reached",
+              "automation.paused"
             ],
             "example": "email.delivered,email.bounced"
           },

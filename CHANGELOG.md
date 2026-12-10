@@ -2,6 +2,37 @@
 
 All notable changes to the smtpfast CLI. The spec sync workflow adds an entry for each release it publishes.
 
+## [0.22.0] - 2026-12-10
+
+Updated from the live API spec.
+
+### New commands
+
+- `smtpfast automations activate` (POST /v1/automations/{id}/activate): Activate an automation
+- `smtpfast automations archive` (POST /v1/automations/{id}/archive): Archive an automation
+- `smtpfast automations cancel-run` (POST /v1/automations/{id}/runs/{runId}/cancel): Cancel an automation run
+- `smtpfast automations create` (POST /v1/automations): Create an automation
+- `smtpfast automations delete` (DELETE /v1/automations/{id}): Delete an automation
+- `smtpfast automations get` (GET /v1/automations/{id}): Get an automation
+- `smtpfast automations get-metrics` (GET /v1/automations/{id}/metrics): Get automation metrics
+- `smtpfast automations get-run` (GET /v1/automations/{id}/runs/{runId}): Get an automation run
+- `smtpfast automations list` (GET /v1/automations): List automations
+- `smtpfast automations pause` (POST /v1/automations/{id}/pause): Pause an automation
+- `smtpfast automations publish` (POST /v1/automations/{id}/publish): Publish an automation
+- `smtpfast automations resume` (POST /v1/automations/{id}/resume): Resume an automation
+- `smtpfast automations runs` (GET /v1/automations/{id}/runs): List automation runs
+- `smtpfast automations start-run` (POST /v1/automations/{id}/runs): Start an automation run
+- `smtpfast automations update` (PATCH /v1/automations/{id}): Update an automation
+- `smtpfast emails validate` (POST /v1/emails/validate): Validate an email address
+- `smtpfast emails validate-batch` (POST /v1/emails/validate/batch): Validate up to 100 addresses
+- `smtpfast events create` (POST /v1/events): Send an event
+- `smtpfast events list` (GET /v1/events): List events
+- `smtpfast events send` (POST /v1/events/send): Send an event (Resend path)
+
+### Changed commands
+
+- `smtpfast contacts create`: new flags --trigger-automations
+
 ## [0.21.0] - 2026-12-09
 
 Updated from the live API spec.
