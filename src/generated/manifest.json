@@ -2,8 +2,8 @@
   "manifestVersion": 1,
   "specTitle": "SMTPfast API",
   "specVersion": "1.0.0",
-  "specHash": "534e16284fba6000cd85a1d29f2629a9b3cea7aca337efc0533406b22278696e",
-  "operationCount": 189,
+  "specHash": "e976face0b42f9c5a07ae079fc8eebd74dfc99a8ed6e955435167a228b8de414",
+  "operationCount": 190,
   "groups": [
     {
       "name": "account",
@@ -1007,6 +1007,53 @@
       ],
       "headerParams": [],
       "body": null
+    },
+    {
+      "operationId": "sendAutomationStepTest",
+      "method": "POST",
+      "path": "/v1/automations/{id}/steps/{key}/test",
+      "group": "automations",
+      "command": "send-step-test",
+      "summary": "Send a test of an automation email step",
+      "description": "One copy of an email step of the draft, as it is now, to a team member's own address, with the same checks as a broadcast test (verified sender, unsubscribe link, content). Merge tags use a sample contact. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+      "tags": [
+        "Automations"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The automation id"
+        },
+        {
+          "name": "key",
+          "flag": "key",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The step key"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": {
+        "required": true,
+        "contentType": "application/json",
+        "type": "object",
+        "fields": [
+          {
+            "name": "to",
+            "flag": "to",
+            "in": "body",
+            "type": "string",
+            "required": true,
+            "description": "A team member's address"
+          }
+        ]
+      }
     },
     {
       "operationId": "startAutomationRun",
@@ -2433,7 +2480,7 @@
       "group": "contacts",
       "command": "create",
       "summary": "Create a contact",
-      "description": "Create one contact, or send { contacts: [...] } to create or update up to 500 at once. The single form returns 409 when the email already exists; the bulk form matches existing contacts by email and updates them. New contacts count against the contact limit of the team's own plan; only new addresses count. Over the limit the request is refused whole with 402 and { error, used, limit }, plus attempted_new and would_be_over for the bulk form. A team already above a lower limit keeps its contacts. Supports firstName/lastName and first_name/last_name aliases for Resend compatibility.",
+      "description": "Create one contact, or send { contacts: [...] } to create or update up to 500 at once. The single form returns 409 when the email already exists; the bulk form matches existing contacts by email and updates them, or with on_conflict skip leaves them alone, and says per contact whether it was created. topics sets topic choices, as in Resend. With skip_invalid the bulk form imports the valid contacts and lists the others in errors. New contacts count against the contact limit of the team's own plan; only new addresses count. Over the limit the request is refused whole with 402 and { error, used, limit }, plus attempted_new and would_be_over for the bulk form. A team already above a lower limit keeps its contacts. Supports firstName/lastName and first_name/last_name aliases for Resend compatibility.",
       "tags": [
         "Contacts"
       ],
@@ -2461,6 +2508,18 @@
             "required": false,
             "description": "The contact email address",
             "example": "steve@example.com"
+          },
+          {
+            "name": "existing",
+            "flag": "existing",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "Another name for on_conflict: update is upsert. on_conflict wins when both are sent.",
+            "enum": [
+              "update",
+              "skip"
+            ]
           },
           {
             "name": "firstName",
@@ -2495,6 +2554,19 @@
             "example": "Wozniak"
           },
           {
+            "name": "on_conflict",
+            "flag": "on-conflict",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "What to do with an email the team already has: upsert updates it (fields, segments and topics), skip leaves it as it is and adds only new contacts. Same name and values as Resend's contact import.",
+            "enum": [
+              "upsert",
+              "skip"
+            ],
+            "default": "upsert"
+          },
+          {
             "name": "properties",
             "flag": "properties",
             "in": "body",
@@ -2513,13 +2585,31 @@
             "example": "clx_segment123"
           },
           {
+            "name": "skip_invalid",
+            "flag": "skip-invalid",
+            "in": "body",
+            "type": "boolean",
+            "required": false,
+            "description": "Import the valid contacts and return the invalid ones in errors, instead of refusing the whole batch with 400. With no valid contact left the answer is still 400, with errors.",
+            "default": false
+          },
+          {
+            "name": "topics",
+            "flag": "topics",
+            "in": "body",
+            "type": "array",
+            "required": false,
+            "items": "object",
+            "description": "Topic choices for the contact, as in Resend. In a batch, a contact's own topics replace the batch's topics. For a contact that already exists, an opt_in does not replace an opt-out already recorded; use PATCH /v1/contacts/{id}/topics for that."
+          },
+          {
             "name": "trigger_automations",
             "flag": "trigger-automations",
             "in": "body",
             "type": "boolean",
             "required": false,
-            "description": "Start the automations that listen to new contacts and segment joins, for the contacts this request adds. Off by default, so an import starts none.",
-            "default": false
+            "description": "Single create only: false adds the contact without starting the automations that listen to new contacts or its segments. A batch uses its own trigger_automations (default false).",
+            "default": true
           },
           {
             "name": "unsubscribed",
@@ -4342,7 +4432,7 @@
       "group": "forms",
       "command": "delete",
       "summary": "Delete a signup form",
-      "description": "Delete a signup form. Embedded snippets pointing at this form will stop working.",
+      "description": "Delete a signup form. Embedded snippets pointing at this form will stop working. A form that an active or paused automation starts from cannot be deleted (409, listing the automations).",
       "tags": [
         "Forms"
       ],
@@ -6950,7 +7040,7 @@
       "group": "segments",
       "command": "delete",
       "summary": "Delete a segment",
-      "description": "Delete a segment. Its contacts stay; only their membership in this segment goes.",
+      "description": "Delete a segment. Its contacts stay; only their membership in this segment goes. A segment that an active or paused automation uses cannot be deleted (409, listing the automations).",
       "tags": [
         "Contacts"
       ],
@@ -8004,7 +8094,7 @@
       "group": "topics",
       "command": "delete",
       "summary": "Delete a topic",
-      "description": "Delete a topic and every contact's choice about it. A topic that a form signs people up to, or that a broadcast not yet sent belongs to, cannot be deleted (409); sent broadcasts lose the label. Requires the contact:write scope.",
+      "description": "Delete a topic and every contact's choice about it. A topic that a form signs people up to, or that a broadcast not yet sent belongs to, cannot be deleted (409), and neither can one an active or paused automation uses; sent broadcasts lose the label. Requires the contact:write scope.",
       "tags": [
         "Contacts"
       ],

@@ -2,6 +2,18 @@
 
 All notable changes to the smtpfast CLI. The spec sync workflow adds an entry for each release it publishes.
 
+## [0.23.0] - 2026-12-11
+
+Updated from the live API spec.
+
+### New commands
+
+- `smtpfast automations send-step-test` (POST /v1/automations/{id}/steps/{key}/test): Send a test of an automation email step
+
+### Changed commands
+
+- `smtpfast contacts create`: new flags --existing, --on-conflict, --skip-invalid, --topics
+
 ## [0.22.0] - 2026-12-10
 
 Updated from the live API spec.
