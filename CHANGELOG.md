@@ -2,6 +2,16 @@
 
 All notable changes to the smtpfast CLI. The spec sync workflow adds an entry for each release it publishes.
 
+## [0.24.0] - 2026-12-12
+
+Updated from the live API spec.
+
+### Changed commands
+
+- `smtpfast emails send`: new flags --topic-id
+- `smtpfast forms create`: new flags --custom-fields
+- `smtpfast forms update`: new flags --custom-fields
+
 ## [0.23.0] - 2026-12-11
 
 Updated from the live API spec.

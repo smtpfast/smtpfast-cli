@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "specTitle": "SMTPfast API",
   "specVersion": "1.0.0",
-  "specHash": "e976face0b42f9c5a07ae079fc8eebd74dfc99a8ed6e955435167a228b8de414",
+  "specHash": "7a1abd50a4a58c08bb61847e3fbca08a77682f7145924af5e7bf6a2451913ad6",
   "operationCount": 190,
   "groups": [
     {
@@ -3076,7 +3076,7 @@
       "group": "domains",
       "command": "add",
       "summary": "Add a domain",
-      "description": "Register a new sending domain. Returns the DNS records that must be configured before the domain can be verified. Limited to 3 per hour per team (429 with Retry-After).",
+      "description": "Register a new sending domain. Returns the DNS records that must be configured before the domain can be verified. 400 for a webmail, free-hosting or SMTPfast domain. 409 with code domain_identity_exists when the email provider still holds the domain from an earlier setup that no account owns; support releases it. Limited to 3 per hour per team (429 with Retry-After).",
       "tags": [
         "Domains"
       ],
@@ -3761,6 +3761,16 @@
             "example": "user@example.com"
           },
           {
+            "name": "topic_id",
+            "flag": "topic-id",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "Resend-compatible. The team topic this marketing email belongs to. A recipient whose subscription to it is opt_out (their own choice, or the topic default for an address that is not a contact) is dropped like a suppressed one: a dropped To, Cc or Bcc is left out, and with no To left the request is refused with 422 and the addresses in suppressed (Resend accepts the email and marks it failed instead). Contacts who unsubscribed from everything and suppressed addresses are always left out. The unsubscribe link and the one-click List-Unsubscribe header remove that topic only; a copy to several addresses keeps the email-wide link. A topic that is not the team's is refused with 400, and so is a topic on a transactional email, which ignores topics. Omit it, or send null, to send as before.",
+            "example": "clx_topic123",
+            "nullable": true
+          },
+          {
             "name": "track_clicks",
             "flag": "track-clicks",
             "in": "body",
@@ -4315,6 +4325,15 @@
             "nullable": true
           },
           {
+            "name": "custom_fields",
+            "flag": "custom-fields",
+            "in": "body",
+            "type": "array",
+            "required": false,
+            "items": "object",
+            "description": "Extra questions, up to 5, in the order shown. Replaces the form's list; send [] to remove them all. Each non-empty answer is saved as a contact property, on a double opt-in form when the signup is confirmed."
+          },
+          {
             "name": "double_opt_in",
             "flag": "double-opt-in",
             "in": "body",
@@ -4717,6 +4736,15 @@
             "required": false,
             "description": "Shown under the form and stored with each topic opt-in.",
             "nullable": true
+          },
+          {
+            "name": "custom_fields",
+            "flag": "custom-fields",
+            "in": "body",
+            "type": "array",
+            "required": false,
+            "items": "object",
+            "description": "Extra questions, up to 5, in the order shown. Replaces the form's list; send [] to remove them all. Each non-empty answer is saved as a contact property, on a double opt-in form when the signup is confirmed."
           },
           {
             "name": "double_opt_in",
