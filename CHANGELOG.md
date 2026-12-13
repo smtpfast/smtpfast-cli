@@ -2,6 +2,21 @@
 
 All notable changes to the smtpfast CLI. The spec sync workflow adds an entry for each release it publishes.
 
+## [0.25.0] - 2026-12-13
+
+Updated from the live API spec.
+
+### New commands
+
+- `smtpfast agents create` (POST /v1/agents): Create agent
+- `smtpfast agents delete` (DELETE /v1/agents/{id}): Delete agent
+- `smtpfast agents get` (GET /v1/agents/{id}): Get agent
+- `smtpfast agents list` (GET /v1/agents): List agents
+- `smtpfast agents rotate-key` (POST /v1/agents/{id}/rotate-key): Rotate agent key
+- `smtpfast agents update` (PATCH /v1/agents/{id}): Update agent
+- `smtpfast deliverability get` (GET /v1/deliverability): Get deliverability insights
+- `smtpfast reports deliverability` (GET /v1/reports/deliverability): Get the monthly deliverability report
+
 ## [0.24.0] - 2026-12-12
 
 Updated from the live API spec.

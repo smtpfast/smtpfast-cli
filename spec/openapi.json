@@ -14,6 +14,284 @@
         ],
         "type": "object"
       },
+      "Agent": {
+        "properties": {
+          "address": {
+            "description": "null when the inbox was deleted",
+            "example": "support-agent@example.com",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "allowed_recipients": {
+            "example": null,
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "api_key_id": {
+            "example": "cm4key0001",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "api_key_prefix": {
+            "example": "sf_1a2b3c4d5",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "example": "cm4agent0001",
+            "type": "string"
+          },
+          "inbox_id": {
+            "example": "cm4inbox0001",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "key_status": {
+            "description": "disabled while the agent is suspended; revoked or missing until the key is rotated",
+            "enum": [
+              "active",
+              "disabled",
+              "revoked",
+              "missing"
+            ],
+            "type": "string"
+          },
+          "last_used_at": {
+            "example": null,
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mcp_confirmations": {
+            "example": true,
+            "type": "boolean"
+          },
+          "name": {
+            "example": "Support agent",
+            "type": "string"
+          },
+          "object": {
+            "example": "agent",
+            "type": "string"
+          },
+          "scopes": {
+            "example": [
+              "email:send",
+              "inbound:read"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "send_limit_per_day": {
+            "example": 100,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "send_limit_per_hour": {
+            "example": 20,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "active",
+              "suspended"
+            ],
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "id",
+          "name",
+          "status",
+          "address",
+          "inbox_id",
+          "api_key_id",
+          "api_key_prefix",
+          "key_status",
+          "scopes",
+          "send_limit_per_hour",
+          "send_limit_per_day",
+          "allowed_recipients",
+          "mcp_confirmations",
+          "last_used_at",
+          "created_at",
+          "updated_at"
+        ],
+        "type": "object"
+      },
+      "AgentCreated": {
+        "properties": {
+          "address": {
+            "description": "null when the inbox was deleted",
+            "example": "support-agent@example.com",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "allowed_recipients": {
+            "example": null,
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "api_key": {
+            "description": "The agent's API key. Shown once; store it securely.",
+            "example": "sf_1a2b3c4d5e6f...",
+            "type": "string"
+          },
+          "api_key_id": {
+            "example": "cm4key0001",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "api_key_prefix": {
+            "example": "sf_1a2b3c4d5",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "example": "cm4agent0001",
+            "type": "string"
+          },
+          "inbox_id": {
+            "example": "cm4inbox0001",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "key_status": {
+            "description": "disabled while the agent is suspended; revoked or missing until the key is rotated",
+            "enum": [
+              "active",
+              "disabled",
+              "revoked",
+              "missing"
+            ],
+            "type": "string"
+          },
+          "last_used_at": {
+            "example": null,
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mcp_confirmations": {
+            "example": true,
+            "type": "boolean"
+          },
+          "name": {
+            "example": "Support agent",
+            "type": "string"
+          },
+          "object": {
+            "example": "agent",
+            "type": "string"
+          },
+          "scopes": {
+            "example": [
+              "email:send",
+              "inbound:read"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "send_limit_per_day": {
+            "example": 100,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "send_limit_per_hour": {
+            "example": 20,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "active",
+              "suspended"
+            ],
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "id",
+          "name",
+          "status",
+          "address",
+          "inbox_id",
+          "api_key_id",
+          "api_key_prefix",
+          "key_status",
+          "scopes",
+          "send_limit_per_hour",
+          "send_limit_per_day",
+          "allowed_recipients",
+          "mcp_confirmations",
+          "last_used_at",
+          "created_at",
+          "updated_at",
+          "api_key"
+        ],
+        "type": "object"
+      },
       "Analytics": {
         "properties": {
           "awaitingReport": {
@@ -274,6 +552,14 @@
             "example": "2026-04-05T12:00:00Z",
             "format": "date-time",
             "type": "string"
+          },
+          "disabled_at": {
+            "description": "Set while the key is switched off without being revoked (a suspended agent); requests with it are refused until it is turned back on.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "expires_at": {
             "description": "Set for connected-app keys, which rotate.",
@@ -4130,6 +4416,699 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "Deliverability": {
+        "properties": {
+          "days": {
+            "enum": [
+              7,
+              30,
+              60
+            ],
+            "example": 30,
+            "type": "integer"
+          },
+          "generated_at": {
+            "description": "When the numbers were read from SES; they are kept for an hour",
+            "format": "date-time",
+            "type": "string"
+          },
+          "object": {
+            "example": "deliverability",
+            "type": "string"
+          },
+          "recommendations": {
+            "items": {
+              "properties": {
+                "created_at": {
+                  "format": "date-time",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "details": {
+                  "description": "What Amazon SES says, as SES wrote it",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "dns_record": {
+                  "description": "The record to publish, when we can give it in full",
+                  "properties": {
+                    "name": {
+                      "example": "_dmarc.example.com",
+                      "type": "string"
+                    },
+                    "type": {
+                      "example": "TXT",
+                      "type": "string"
+                    },
+                    "value": {
+                      "example": "v=DMARC1; p=none;",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "name",
+                    "value"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "domain": {
+                  "example": "example.com",
+                  "type": "string"
+                },
+                "domain_id": {
+                  "type": "string"
+                },
+                "fix": {
+                  "type": "string"
+                },
+                "impact": {
+                  "enum": [
+                    "high",
+                    "low",
+                    null
+                  ],
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "link": {
+                  "description": "Where to fix it in the dashboard",
+                  "example": "/domains/dom_123",
+                  "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "open",
+                    "fixed"
+                  ],
+                  "type": "string"
+                },
+                "title": {
+                  "example": "example.com needs a DMARC record",
+                  "type": "string"
+                },
+                "type": {
+                  "description": "DKIM, SPF, DMARC, BIMI, BOUNCE, COMPLAINT, FEEDBACK_3P or IP_LISTING",
+                  "example": "DMARC",
+                  "type": "string"
+                },
+                "updated_at": {
+                  "format": "date-time",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "domain",
+                "domain_id",
+                "type",
+                "impact",
+                "status",
+                "title",
+                "fix",
+                "details",
+                "dns_record",
+                "link",
+                "created_at",
+                "updated_at"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "tenant_ready": {
+            "description": "False until your team has sent its first email; window is null until then",
+            "type": "boolean"
+          },
+          "window": {
+            "properties": {
+              "days": {
+                "example": 30,
+                "type": "integer"
+              },
+              "from": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "providers": {
+                "items": {
+                  "$ref": "#/components/schemas/DeliverabilityProvider"
+                },
+                "type": "array"
+              },
+              "to": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "totals": {
+                "$ref": "#/components/schemas/DeliverabilityProvider"
+              }
+            },
+            "required": [
+              "days",
+              "from",
+              "to",
+              "totals",
+              "providers"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "object",
+          "days",
+          "generated_at",
+          "tenant_ready",
+          "window",
+          "recommendations"
+        ],
+        "type": "object"
+      },
+      "DeliverabilityProvider": {
+        "properties": {
+          "clicked": {
+            "example": 497,
+            "type": "integer"
+          },
+          "complained": {
+            "example": 2,
+            "type": "integer"
+          },
+          "delivered": {
+            "example": 12370,
+            "type": "integer"
+          },
+          "hard_bounced": {
+            "description": "Permanent bounces",
+            "example": 76,
+            "type": "integer"
+          },
+          "label": {
+            "example": "Gmail",
+            "type": "string"
+          },
+          "opened": {
+            "example": 3884,
+            "type": "integer"
+          },
+          "provider": {
+            "enum": [
+              "all",
+              "gmail",
+              "outlook",
+              "yahoo",
+              "apple",
+              "other"
+            ],
+            "type": "string"
+          },
+          "rates": {
+            "description": "Percentages with two decimals, as SES computes them. delivery, hard_bounce and soft_bounce are over sent; open and click over deliveries with SES open or click tracking; complaint over deliveries to providers that report complaints to SES.",
+            "properties": {
+              "click": {
+                "example": 4.02,
+                "type": "number"
+              },
+              "complaint": {
+                "example": 0.02,
+                "type": "number"
+              },
+              "delivery": {
+                "example": 99.12,
+                "type": "number"
+              },
+              "hard_bounce": {
+                "example": 0.61,
+                "type": "number"
+              },
+              "open": {
+                "example": 31.4,
+                "type": "number"
+              },
+              "soft_bounce": {
+                "example": 0.3,
+                "type": "number"
+              }
+            },
+            "required": [
+              "delivery",
+              "open",
+              "click",
+              "hard_bounce",
+              "soft_bounce",
+              "complaint"
+            ],
+            "type": "object"
+          },
+          "sent": {
+            "example": 12480,
+            "type": "integer"
+          },
+          "soft_bounced": {
+            "description": "Transient bounces",
+            "example": 37,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "provider",
+          "label",
+          "sent",
+          "delivered",
+          "opened",
+          "clicked",
+          "hard_bounced",
+          "soft_bounced",
+          "complained",
+          "rates"
+        ],
+        "type": "object"
+      },
+      "DeliverabilityReport": {
+        "properties": {
+          "bounce_reasons": {
+            "description": "The month's bounced emails by the SES subtype of each one's latest bounce, most first, at most 10",
+            "items": {
+              "properties": {
+                "count": {
+                  "example": 52,
+                  "type": "integer"
+                },
+                "kind": {
+                  "enum": [
+                    "hard",
+                    "soft"
+                  ],
+                  "type": "string"
+                },
+                "label": {
+                  "example": "Address does not exist",
+                  "type": "string"
+                },
+                "reason": {
+                  "description": "The SES bounce subtype",
+                  "example": "NoEmail",
+                  "type": "string"
+                },
+                "share": {
+                  "description": "Percent of the bounces listed",
+                  "example": 50,
+                  "type": "number"
+                }
+              },
+              "required": [
+                "kind",
+                "reason",
+                "label",
+                "count",
+                "share"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "change": {
+            "description": "This month against the previous one. Null when either month has nothing to compare.",
+            "properties": {
+              "bounce_rate": {
+                "description": "Change in percentage points.",
+                "example": -0.12,
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "complaint_rate": {
+                "description": "Change in percentage points.",
+                "example": 0.01,
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "sent": {
+                "description": "Percent change in sent.",
+                "example": 8.4,
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "sent",
+              "bounce_rate",
+              "complaint_rate"
+            ],
+            "type": "object"
+          },
+          "complete": {
+            "description": "False while the month is still running",
+            "type": "boolean"
+          },
+          "domains": {
+            "description": "Busiest first, at most 100",
+            "items": {
+              "properties": {
+                "bounce_rate": {
+                  "description": "hard_bounced / (delivered + bounced): hard bounces only, as SES counts them.",
+                  "example": 0.57,
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "bounced": {
+                  "description": "Every bounce, hard plus soft.",
+                  "example": 104,
+                  "type": "integer"
+                },
+                "click_rate": {
+                  "description": "clicked / delivered.",
+                  "example": 4.94,
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "clicked": {
+                  "description": "Clicked at least once, of the emails delivered.",
+                  "example": 610,
+                  "type": "integer"
+                },
+                "complained": {
+                  "example": 3,
+                  "type": "integer"
+                },
+                "complaint_rate": {
+                  "description": "complained / delivered.",
+                  "example": 0.02,
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "delivered": {
+                  "description": "Accepted by the receiving server, complained included.",
+                  "example": 12340,
+                  "type": "integer"
+                },
+                "delivery_rate": {
+                  "description": "delivered / (delivered + bounced).",
+                  "example": 99.16,
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "domain": {
+                  "example": "example.com",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "domain_id": {
+                  "description": "Null for email sent without one of your domains",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "hard_bounced": {
+                  "example": 71,
+                  "type": "integer"
+                },
+                "open_rate": {
+                  "description": "opened / delivered with open tracking.",
+                  "example": 31.9,
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "opened": {
+                  "description": "Opened at least once, of the emails delivered with open tracking.",
+                  "example": 3920,
+                  "type": "integer"
+                },
+                "sent": {
+                  "description": "Handed to SES in the month: sent, delivered, opened, clicked, bounced or complained.",
+                  "example": 12480,
+                  "type": "integer"
+                },
+                "soft_bounce_rate": {
+                  "description": "soft_bounced / (delivered + bounced). Not part of bounce_rate.",
+                  "example": 0.27,
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "soft_bounced": {
+                  "example": 33,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "domain_id",
+                "domain",
+                "sent",
+                "delivered",
+                "bounced",
+                "hard_bounced",
+                "soft_bounced",
+                "complained",
+                "opened",
+                "clicked",
+                "delivery_rate",
+                "bounce_rate",
+                "soft_bounce_rate",
+                "complaint_rate",
+                "open_rate",
+                "click_rate"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "domains_omitted": {
+            "description": "Domains left out past the first 100; they still count in the totals",
+            "type": "integer"
+          },
+          "from": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "month": {
+            "example": "2026-11",
+            "type": "string"
+          },
+          "object": {
+            "example": "deliverability_report",
+            "type": "string"
+          },
+          "previous": {
+            "properties": {
+              "month": {
+                "example": "2026-10",
+                "type": "string"
+              },
+              "totals": {
+                "$ref": "#/components/schemas/DeliverabilityReportTotals"
+              }
+            },
+            "required": [
+              "month",
+              "totals"
+            ],
+            "type": "object"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/MailboxProviderMetrics"
+            },
+            "type": "array"
+          },
+          "providers_unclassified": {
+            "description": "Sent emails counted as other only because their domain was not classified yet",
+            "type": "integer"
+          },
+          "to": {
+            "description": "The start of the next month",
+            "format": "date-time",
+            "type": "string"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/DeliverabilityReportTotals"
+          },
+          "vdm": {
+            "description": "Amazon SES Virtual Deliverability Manager's numbers for the month, by provider. Only when deliverability insights are on for the team and SES has data for the month.",
+            "properties": {
+              "providers": {
+                "items": {
+                  "$ref": "#/components/schemas/DeliverabilityProvider"
+                },
+                "type": "array"
+              },
+              "source": {
+                "example": "amazon_ses_vdm",
+                "type": "string"
+              },
+              "totals": {
+                "$ref": "#/components/schemas/DeliverabilityProvider"
+              }
+            },
+            "required": [
+              "source",
+              "totals",
+              "providers"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "object",
+          "month",
+          "from",
+          "to",
+          "complete",
+          "generated_at",
+          "totals",
+          "previous",
+          "change",
+          "providers",
+          "providers_unclassified",
+          "domains",
+          "domains_omitted",
+          "bounce_reasons"
+        ],
+        "type": "object"
+      },
+      "DeliverabilityReportTotals": {
+        "properties": {
+          "bounce_rate": {
+            "description": "hard_bounced / (delivered + bounced): hard bounces only, as SES counts them.",
+            "example": 0.57,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "bounced": {
+            "description": "Every bounce, hard plus soft.",
+            "example": 104,
+            "type": "integer"
+          },
+          "click_rate": {
+            "description": "clicked / delivered.",
+            "example": 4.94,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "clicked": {
+            "description": "Clicked at least once, of the emails delivered.",
+            "example": 610,
+            "type": "integer"
+          },
+          "complained": {
+            "example": 3,
+            "type": "integer"
+          },
+          "complaint_rate": {
+            "description": "complained / delivered.",
+            "example": 0.02,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "delivered": {
+            "description": "Accepted by the receiving server, complained included.",
+            "example": 12340,
+            "type": "integer"
+          },
+          "delivery_rate": {
+            "description": "delivered / (delivered + bounced).",
+            "example": 99.16,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "hard_bounced": {
+            "example": 71,
+            "type": "integer"
+          },
+          "open_rate": {
+            "description": "opened / delivered with open tracking.",
+            "example": 31.9,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "opened": {
+            "description": "Opened at least once, of the emails delivered with open tracking.",
+            "example": 3920,
+            "type": "integer"
+          },
+          "sent": {
+            "description": "Handed to SES in the month: sent, delivered, opened, clicked, bounced or complained.",
+            "example": 12480,
+            "type": "integer"
+          },
+          "soft_bounce_rate": {
+            "description": "soft_bounced / (delivered + bounced). Not part of bounce_rate.",
+            "example": 0.27,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "soft_bounced": {
+            "example": 33,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sent",
+          "delivered",
+          "bounced",
+          "hard_bounced",
+          "soft_bounced",
+          "complained",
+          "opened",
+          "clicked",
+          "delivery_rate",
+          "bounce_rate",
+          "soft_bounce_rate",
+          "complaint_rate",
+          "open_rate",
+          "click_rate"
+        ],
         "type": "object"
       },
       "DnsRecord": {
@@ -10205,6 +11184,810 @@
           "account"
         ],
         "x-sdk-method": "redeemInvite"
+      }
+    },
+    "/v1/agents": {
+      "get": {
+        "description": "The team's agents, newest first, with cursor paging (limit, after, before). Requires the apikey:manage scope when called with an API key, and a key with inbox, send or recipient limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
+        "operationId": "listAgents",
+        "parameters": [
+          {
+            "description": "1 to 100, default 20",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Return agents older than this agent id",
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Return agents newer than this agent id",
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Agent"
+                      },
+                      "type": "array"
+                    },
+                    "has_more": {
+                      "example": false,
+                      "type": "boolean"
+                    },
+                    "object": {
+                      "example": "list",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "object",
+                    "has_more",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The agents"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad request - check your payload"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified or insufficient permissions"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period indicated in the Retry-After header"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "List agents",
+        "tags": [
+          "Agents"
+        ],
+        "x-sdk-group": [
+          "agents"
+        ],
+        "x-sdk-method": "list"
+      },
+      "post": {
+        "description": "Create an agent in one call: an inbox for the address and an API key limited to that inbox, with the scopes and limits given. Without limits the key may send 20 emails per hour and 100 per day; without scopes it gets email:send and inbound:read. The address goes on one of the team's domains that is verified and has receiving on; give a local part alone when the team has one such domain. The inbox counts against the team's inbox limit and the key against its key limit. The key is in the response once, as api_key; store it securely. Nothing is created when any step fails. Needs domain:write as well as apikey:manage. Only team owners and admins can do this. Requires the apikey:manage scope when called with an API key, and a key with inbox, send or recipient limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
+        "operationId": "createAgent",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "address": {
+                    "description": "A full address, or a local part such as support-agent for the team's one receiving domain",
+                    "example": "support-agent@example.com",
+                    "maxLength": 254,
+                    "type": "string"
+                  },
+                  "allowed_recipients": {
+                    "description": "Addresses and @domain entries the agent may send to. null: anyone.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
+                  "from_name": {
+                    "description": "The name recipients see on mail the agent sends",
+                    "maxLength": 100,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "mcp_confirmations": {
+                    "description": "Not in Resend. Ask before broadcasts and bulk deletes: over MCP, a client that supports form elicitation (protocol 2026-07-28) asks the user to confirm send_broadcast, delete_domain and delete_contacts for 10 or more contacts. false: these tools run without asking, as for clients without elicitation; use it for agents that run unattended (claude -p, the Claude Agent SDK, scheduled runs) and would cancel every confirmation. Calls to the REST API are never asked. On a connected app it applies to every token of the connection. Defaults to true.",
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "example": "Support agent",
+                    "maxLength": 100,
+                    "type": "string"
+                  },
+                  "scopes": {
+                    "description": "The agent key's scopes. Defaults to email:send and inbound:read.",
+                    "items": {
+                      "enum": [
+                        "email:send",
+                        "email:read",
+                        "domain:read",
+                        "inbound:read",
+                        "inbound:delete"
+                      ],
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "send_limit_per_day": {
+                    "description": "Emails the agent's key may send per day. null: no key limit (the plan limits still apply).",
+                    "maximum": 1000000,
+                    "minimum": 1,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "send_limit_per_hour": {
+                    "description": "Emails the agent's key may send per hour. null: no key limit (the plan limits still apply).",
+                    "maximum": 1000000,
+                    "minimum": 1,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "address"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentCreated"
+                }
+              }
+            },
+            "description": "The agent, with its API key once"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad request - check your payload"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified or insufficient permissions"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict - the resource already exists or changed meanwhile"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The request is well formed but cannot be carried out in the current state, for example an unpublished template"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period indicated in the Retry-After header"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Create agent",
+        "tags": [
+          "Agents"
+        ],
+        "x-sdk-group": [
+          "agents"
+        ],
+        "x-sdk-method": "create"
+      }
+    },
+    "/v1/agents/{id}": {
+      "delete": {
+        "description": "Revoke the agent's key and remove the agent. The inbox and its mail stay unless delete_inbox=true, which also needs domain:write. Only team owners and admins can do this. Requires the apikey:manage scope when called with an API key, and a key with inbox, send or recipient limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
+        "operationId": "deleteAgent",
+        "parameters": [
+          {
+            "description": "The agent ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "true deletes the inbox with its threads and drafts too. Default false.",
+            "in": "query",
+            "name": "delete_inbox",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "deleted": {
+                      "example": true,
+                      "type": "boolean"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "inbox_deleted": {
+                      "example": false,
+                      "type": "boolean"
+                    },
+                    "object": {
+                      "example": "agent",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "object",
+                    "id",
+                    "deleted",
+                    "inbox_deleted"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The agent was deleted"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad request - check your payload"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified or insufficient permissions"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period indicated in the Retry-After header"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Delete agent",
+        "tags": [
+          "Agents"
+        ],
+        "x-sdk-group": [
+          "agents"
+        ],
+        "x-sdk-method": "delete"
+      },
+      "get": {
+        "description": "One agent, with its address, inbox and the state of its key. Requires the apikey:manage scope when called with an API key, and a key with inbox, send or recipient limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
+        "operationId": "getAgent",
+        "parameters": [
+          {
+            "description": "The agent ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agent"
+                }
+              }
+            },
+            "description": "The agent"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified or insufficient permissions"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period indicated in the Retry-After header"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Get agent",
+        "tags": [
+          "Agents"
+        ],
+        "x-sdk-group": [
+          "agents"
+        ],
+        "x-sdk-method": "get"
+      },
+      "patch": {
+        "description": "Rename the agent, change its key's send and recipient limits or MCP confirmations, or suspend and resume it. status suspended switches the key off without revoking it; active switches it back on. A limit that gets looser follows the API key rules: a calling key may only set limits within its own, and only a member with the same or a higher role may loosen a key someone else made. When the key was revoked, rotate it first (409). Only team owners and admins can do this. Requires the apikey:manage scope when called with an API key, and a key with inbox, send or recipient limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
+        "operationId": "updateAgent",
+        "parameters": [
+          {
+            "description": "The agent ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "allowed_recipients": {
+                    "description": "Addresses and @domain entries the agent may send to. null: anyone.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
+                  "mcp_confirmations": {
+                    "description": "Not in Resend. Ask before broadcasts and bulk deletes: over MCP, a client that supports form elicitation (protocol 2026-07-28) asks the user to confirm send_broadcast, delete_domain and delete_contacts for 10 or more contacts. false: these tools run without asking, as for clients without elicitation; use it for agents that run unattended (claude -p, the Claude Agent SDK, scheduled runs) and would cancel every confirmation. Calls to the REST API are never asked. On a connected app it applies to every token of the connection. Defaults to true.",
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "maxLength": 100,
+                    "type": "string"
+                  },
+                  "send_limit_per_day": {
+                    "description": "Emails the agent's key may send per day. null: no key limit (the plan limits still apply).",
+                    "maximum": 1000000,
+                    "minimum": 1,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "send_limit_per_hour": {
+                    "description": "Emails the agent's key may send per hour. null: no key limit (the plan limits still apply).",
+                    "maximum": 1000000,
+                    "minimum": 1,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "status": {
+                    "enum": [
+                      "active",
+                      "suspended"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agent"
+                }
+              }
+            },
+            "description": "The updated agent"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad request - check your payload"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified or insufficient permissions"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict - the resource already exists or changed meanwhile"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period indicated in the Retry-After header"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Update agent",
+        "tags": [
+          "Agents"
+        ],
+        "x-sdk-group": [
+          "agents"
+        ],
+        "x-sdk-method": "update"
+      }
+    },
+    "/v1/agents/{id}/rotate-key": {
+      "post": {
+        "description": "A new key for the agent with the same scopes and limits, limited to the agent's inbox; the old key is revoked at the same moment. The new key is in the response once, as api_key. A suspended agent's new key starts switched off. Only team owners and admins can do this. Requires the apikey:manage scope when called with an API key, and a key with inbox, send or recipient limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
+        "operationId": "rotateAgentKey",
+        "parameters": [
+          {
+            "description": "The agent ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentCreated"
+                }
+              }
+            },
+            "description": "The agent, with its new API key once"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad request - check your payload"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified or insufficient permissions"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict - the resource already exists or changed meanwhile"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period indicated in the Retry-After header"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Rotate agent key",
+        "tags": [
+          "Agents"
+        ],
+        "x-sdk-group": [
+          "agents"
+        ],
+        "x-sdk-method": "rotateKey"
       }
     },
     "/v1/analytics": {
@@ -16951,6 +18734,118 @@
           "topics"
         ],
         "x-sdk-method": "update"
+      }
+    },
+    "/v1/deliverability": {
+      "get": {
+        "description": "Your team's delivery, opens, clicks, bounces and complaints by mailbox provider (Gmail, Outlook, Yahoo, Apple, other), from Amazon SES Virtual Deliverability Manager, plus the SES advisor's recommendations for your verified domains in plain words, each with its fix. Only your own team's sending and domains are ever read. opened and clicked count only Amazon SES's own open and click tracking, which SMTPfast does not use, so they are usually 0; GET /v1/emails/metrics with include=providers has opens and clicks by provider from our own tracking. Numbers refresh hourly and count emails with one recipient. Included on the Growth and Scale plans: 403 with code plan_upgrade_required below Growth. 503 with code deliverability_unavailable and Retry-After when SES cannot answer. Available to teams with deliverability insights enabled; other teams get 404. Requires the email:read scope.",
+        "operationId": "getDeliverability",
+        "parameters": [
+          {
+            "description": "The window: the last 7, 30 or 60 days, ending at the current hour (UTC). SES keeps 60 days of these metrics.",
+            "in": "query",
+            "name": "days",
+            "schema": {
+              "default": 30,
+              "enum": [
+                7,
+                30,
+                60
+              ],
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deliverability"
+                }
+              }
+            },
+            "description": "Deliverability insights"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad request - check your payload"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified or insufficient permissions"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period indicated in the Retry-After header"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Amazon SES could not answer - retry after the Retry-After header"
+          }
+        },
+        "summary": "Get deliverability insights",
+        "tags": [
+          "Analytics"
+        ],
+        "x-sdk-group": [
+          "deliverability"
+        ],
+        "x-sdk-method": "get"
       }
     },
     "/v1/domains": {
@@ -27117,6 +29012,124 @@
         "x-sdk-method": "me"
       }
     },
+    "/v1/reports/deliverability": {
+      "get": {
+        "description": "One calendar month (UTC) of your team's sending, from SMTPfast's own records: sent, delivered, hard and soft bounces, complaints, opens and clicks, with rates, the bounce and complaint rates against the month before, a split by mailbox provider and by sending domain, and the top bounce reasons. Emails count in the month they were sent and by their current status, so the provider and domain rows add up to the totals. Sends where every recipient is the SES mailbox simulator are left out. When deliverability insights are on for the team, a vdm block adds Amazon SES's own numbers for the month; it is left out when SES has none. format=csv returns one CSV file with a total row, a row per provider and a row per domain. Included on the Growth and Scale plans: 403 with code plan_upgrade_required below Growth. Available to teams with the monthly report enabled; other teams get 404. Requires the email:read scope.",
+        "operationId": "getDeliverabilityReport",
+        "parameters": [
+          {
+            "description": "The month as YYYY-MM, within the last 12 months (the current month counts so far). Defaults to the last whole month.",
+            "in": "query",
+            "name": "month",
+            "schema": {
+              "example": "2026-11",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "json (default) or csv.",
+            "in": "query",
+            "name": "format",
+            "schema": {
+              "default": "json",
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliverabilityReport"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "description": "Columns: month, row_type (total, provider or domain), name, then the counts and rates.",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The report"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad request - check your payload"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified or insufficient permissions"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period indicated in the Retry-After header"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Get the monthly deliverability report",
+        "tags": [
+          "Analytics"
+        ],
+        "x-sdk-group": [
+          "reports",
+          "deliverability"
+        ],
+        "x-sdk-method": "get"
+      }
+    },
     "/v1/segments": {
       "get": {
         "description": "Return manual contact segments for the current team.",
@@ -31810,6 +33823,10 @@
     {
       "description": "Addresses on your own domains organised as mailboxes: threads, labels, folders and drafts",
       "name": "Inboxes"
+    },
+    {
+      "description": "An inbox and an API key limited to it, made, suspended, rotated and deleted in one call",
+      "name": "Agents"
     },
     {
       "description": "Send and track transactional emails",

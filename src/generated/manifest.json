@@ -2,12 +2,16 @@
   "manifestVersion": 1,
   "specTitle": "SMTPfast API",
   "specVersion": "1.0.0",
-  "specHash": "7a1abd50a4a58c08bb61847e3fbca08a77682f7145924af5e7bf6a2451913ad6",
-  "operationCount": 190,
+  "specHash": "817bdf9779f0346d712db96d22be00ce40ea98b461e3bcc9c29fe8af96efd2a9",
+  "operationCount": 198,
   "groups": [
     {
       "name": "account",
       "description": "The API key's scopes, plan, rate limit and usage"
+    },
+    {
+      "name": "agents",
+      "description": "An inbox and an API key limited to it, made, suspended, rotated and deleted in one call"
     },
     {
       "name": "analytics",
@@ -42,6 +46,10 @@
       "description": "Manage subscribers, subscription status, and custom properties"
     },
     {
+      "name": "deliverability",
+      "description": "Email sending analytics and metrics"
+    },
+    {
       "name": "domains",
       "description": "Manage and verify sending domains, and the custom link domains under them"
     },
@@ -72,6 +80,10 @@
     {
       "name": "received",
       "description": "Inbound email: received messages and attachments"
+    },
+    {
+      "name": "reports",
+      "description": "Email sending analytics and metrics"
     },
     {
       "name": "segments",
@@ -267,6 +279,316 @@
       "queryParams": [],
       "headerParams": [],
       "body": null
+    },
+    {
+      "operationId": "createAgent",
+      "method": "POST",
+      "path": "/v1/agents",
+      "group": "agents",
+      "command": "create",
+      "summary": "Create agent",
+      "description": "Create an agent in one call: an inbox for the address and an API key limited to that inbox, with the scopes and limits given. Without limits the key may send 20 emails per hour and 100 per day; without scopes it gets email:send and inbound:read. The address goes on one of the team's domains that is verified and has receiving on; give a local part alone when the team has one such domain. The inbox counts against the team's inbox limit and the key against its key limit. The key is in the response once, as api_key; store it securely. Nothing is created when any step fails. Needs domain:write as well as apikey:manage. Only team owners and admins can do this. Requires the apikey:manage scope when called with an API key, and a key with inbox, send or recipient limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
+      "tags": [
+        "Agents"
+      ],
+      "pathParams": [],
+      "queryParams": [],
+      "headerParams": [],
+      "body": {
+        "required": true,
+        "contentType": "application/json",
+        "type": "object",
+        "fields": [
+          {
+            "name": "address",
+            "flag": "address",
+            "in": "body",
+            "type": "string",
+            "required": true,
+            "description": "A full address, or a local part such as support-agent for the team's one receiving domain",
+            "example": "support-agent@example.com"
+          },
+          {
+            "name": "allowed_recipients",
+            "flag": "allowed-recipients",
+            "in": "body",
+            "type": "array",
+            "required": false,
+            "items": "string",
+            "description": "Addresses and @domain entries the agent may send to. null: anyone.",
+            "nullable": true
+          },
+          {
+            "name": "from_name",
+            "flag": "from-name",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "The name recipients see on mail the agent sends",
+            "nullable": true
+          },
+          {
+            "name": "mcp_confirmations",
+            "flag": "mcp-confirmations",
+            "in": "body",
+            "type": "boolean",
+            "required": false,
+            "description": "Not in Resend. Ask before broadcasts and bulk deletes: over MCP, a client that supports form elicitation (protocol 2026-07-28) asks the user to confirm send_broadcast, delete_domain and delete_contacts for 10 or more contacts. false: these tools run without asking, as for clients without elicitation; use it for agents that run unattended (claude -p, the Claude Agent SDK, scheduled runs) and would cancel every confirmation. Calls to the REST API are never asked. On a connected app it applies to every token of the connection. Defaults to true."
+          },
+          {
+            "name": "name",
+            "flag": "name",
+            "in": "body",
+            "type": "string",
+            "required": true,
+            "example": "Support agent"
+          },
+          {
+            "name": "scopes",
+            "flag": "scopes",
+            "in": "body",
+            "type": "array",
+            "required": false,
+            "items": "string",
+            "description": "The agent key's scopes. Defaults to email:send and inbound:read.",
+            "enum": [
+              "email:send",
+              "email:read",
+              "domain:read",
+              "inbound:read",
+              "inbound:delete"
+            ]
+          },
+          {
+            "name": "send_limit_per_day",
+            "flag": "send-limit-per-day",
+            "in": "body",
+            "type": "integer",
+            "required": false,
+            "description": "Emails the agent's key may send per day. null: no key limit (the plan limits still apply).",
+            "nullable": true
+          },
+          {
+            "name": "send_limit_per_hour",
+            "flag": "send-limit-per-hour",
+            "in": "body",
+            "type": "integer",
+            "required": false,
+            "description": "Emails the agent's key may send per hour. null: no key limit (the plan limits still apply).",
+            "nullable": true
+          }
+        ]
+      }
+    },
+    {
+      "operationId": "deleteAgent",
+      "method": "DELETE",
+      "path": "/v1/agents/{id}",
+      "group": "agents",
+      "command": "delete",
+      "summary": "Delete agent",
+      "description": "Revoke the agent's key and remove the agent. The inbox and its mail stay unless delete_inbox=true, which also needs domain:write. Only team owners and admins can do this. Requires the apikey:manage scope when called with an API key, and a key with inbox, send or recipient limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
+      "tags": [
+        "Agents"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The agent ID"
+        }
+      ],
+      "queryParams": [
+        {
+          "name": "delete_inbox",
+          "flag": "delete-inbox",
+          "in": "query",
+          "type": "boolean",
+          "required": false,
+          "description": "true deletes the inbox with its threads and drafts too. Default false."
+        }
+      ],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "getAgent",
+      "method": "GET",
+      "path": "/v1/agents/{id}",
+      "group": "agents",
+      "command": "get",
+      "summary": "Get agent",
+      "description": "One agent, with its address, inbox and the state of its key. Requires the apikey:manage scope when called with an API key, and a key with inbox, send or recipient limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
+      "tags": [
+        "Agents"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The agent ID"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "listAgents",
+      "method": "GET",
+      "path": "/v1/agents",
+      "group": "agents",
+      "command": "list",
+      "summary": "List agents",
+      "description": "The team's agents, newest first, with cursor paging (limit, after, before). Requires the apikey:manage scope when called with an API key, and a key with inbox, send or recipient limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
+      "tags": [
+        "Agents"
+      ],
+      "pathParams": [],
+      "queryParams": [
+        {
+          "name": "after",
+          "flag": "after",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "Return agents older than this agent id"
+        },
+        {
+          "name": "before",
+          "flag": "before",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "Return agents newer than this agent id"
+        },
+        {
+          "name": "limit",
+          "flag": "limit",
+          "in": "query",
+          "type": "integer",
+          "required": false,
+          "description": "1 to 100, default 20"
+        }
+      ],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "rotateAgentKey",
+      "method": "POST",
+      "path": "/v1/agents/{id}/rotate-key",
+      "group": "agents",
+      "command": "rotate-key",
+      "summary": "Rotate agent key",
+      "description": "A new key for the agent with the same scopes and limits, limited to the agent's inbox; the old key is revoked at the same moment. The new key is in the response once, as api_key. A suspended agent's new key starts switched off. Only team owners and admins can do this. Requires the apikey:manage scope when called with an API key, and a key with inbox, send or recipient limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
+      "tags": [
+        "Agents"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The agent ID"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "updateAgent",
+      "method": "PATCH",
+      "path": "/v1/agents/{id}",
+      "group": "agents",
+      "command": "update",
+      "summary": "Update agent",
+      "description": "Rename the agent, change its key's send and recipient limits or MCP confirmations, or suspend and resume it. status suspended switches the key off without revoking it; active switches it back on. A limit that gets looser follows the API key rules: a calling key may only set limits within its own, and only a member with the same or a higher role may loosen a key someone else made. When the key was revoked, rotate it first (409). Only team owners and admins can do this. Requires the apikey:manage scope when called with an API key, and a key with inbox, send or recipient limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
+      "tags": [
+        "Agents"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The agent ID"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": {
+        "required": true,
+        "contentType": "application/json",
+        "type": "object",
+        "fields": [
+          {
+            "name": "allowed_recipients",
+            "flag": "allowed-recipients",
+            "in": "body",
+            "type": "array",
+            "required": false,
+            "items": "string",
+            "description": "Addresses and @domain entries the agent may send to. null: anyone.",
+            "nullable": true
+          },
+          {
+            "name": "mcp_confirmations",
+            "flag": "mcp-confirmations",
+            "in": "body",
+            "type": "boolean",
+            "required": false,
+            "description": "Not in Resend. Ask before broadcasts and bulk deletes: over MCP, a client that supports form elicitation (protocol 2026-07-28) asks the user to confirm send_broadcast, delete_domain and delete_contacts for 10 or more contacts. false: these tools run without asking, as for clients without elicitation; use it for agents that run unattended (claude -p, the Claude Agent SDK, scheduled runs) and would cancel every confirmation. Calls to the REST API are never asked. On a connected app it applies to every token of the connection. Defaults to true."
+          },
+          {
+            "name": "name",
+            "flag": "name",
+            "in": "body",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "send_limit_per_day",
+            "flag": "send-limit-per-day",
+            "in": "body",
+            "type": "integer",
+            "required": false,
+            "description": "Emails the agent's key may send per day. null: no key limit (the plan limits still apply).",
+            "nullable": true
+          },
+          {
+            "name": "send_limit_per_hour",
+            "flag": "send-limit-per-hour",
+            "in": "body",
+            "type": "integer",
+            "required": false,
+            "description": "Emails the agent's key may send per hour. null: no key limit (the plan limits still apply).",
+            "nullable": true
+          },
+          {
+            "name": "status",
+            "flag": "status",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "enum": [
+              "active",
+              "suspended"
+            ]
+          }
+        ]
+      }
     },
     {
       "operationId": "getAnalytics",
@@ -3068,6 +3390,37 @@
           }
         ]
       }
+    },
+    {
+      "operationId": "getDeliverability",
+      "method": "GET",
+      "path": "/v1/deliverability",
+      "group": "deliverability",
+      "command": "get",
+      "summary": "Get deliverability insights",
+      "description": "Your team's delivery, opens, clicks, bounces and complaints by mailbox provider (Gmail, Outlook, Yahoo, Apple, other), from Amazon SES Virtual Deliverability Manager, plus the SES advisor's recommendations for your verified domains in plain words, each with its fix. Only your own team's sending and domains are ever read. opened and clicked count only Amazon SES's own open and click tracking, which SMTPfast does not use, so they are usually 0; GET /v1/emails/metrics with include=providers has opens and clicks by provider from our own tracking. Numbers refresh hourly and count emails with one recipient. Included on the Growth and Scale plans: 403 with code plan_upgrade_required below Growth. 503 with code deliverability_unavailable and Retry-After when SES cannot answer. Available to teams with deliverability insights enabled; other teams get 404. Requires the email:read scope.",
+      "tags": [
+        "Analytics"
+      ],
+      "pathParams": [],
+      "queryParams": [
+        {
+          "name": "days",
+          "flag": "days",
+          "in": "query",
+          "type": "integer",
+          "required": false,
+          "description": "The window: the last 7, 30 or 60 days, ending at the current hour (UTC). SES keeps 60 days of these metrics.",
+          "enum": [
+            "7",
+            "30",
+            "60"
+          ],
+          "default": 30
+        }
+      ],
+      "headerParams": [],
+      "body": null
     },
     {
       "operationId": "addDomain",
@@ -6968,6 +7321,45 @@
           }
         ]
       }
+    },
+    {
+      "operationId": "getDeliverabilityReport",
+      "method": "GET",
+      "path": "/v1/reports/deliverability",
+      "group": "reports",
+      "command": "deliverability",
+      "summary": "Get the monthly deliverability report",
+      "description": "One calendar month (UTC) of your team's sending, from SMTPfast's own records: sent, delivered, hard and soft bounces, complaints, opens and clicks, with rates, the bounce and complaint rates against the month before, a split by mailbox provider and by sending domain, and the top bounce reasons. Emails count in the month they were sent and by their current status, so the provider and domain rows add up to the totals. Sends where every recipient is the SES mailbox simulator are left out. When deliverability insights are on for the team, a vdm block adds Amazon SES's own numbers for the month; it is left out when SES has none. format=csv returns one CSV file with a total row, a row per provider and a row per domain. Included on the Growth and Scale plans: 403 with code plan_upgrade_required below Growth. Available to teams with the monthly report enabled; other teams get 404. Requires the email:read scope.",
+      "tags": [
+        "Analytics"
+      ],
+      "pathParams": [],
+      "queryParams": [
+        {
+          "name": "format",
+          "flag": "format",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "json (default) or csv.",
+          "enum": [
+            "json",
+            "csv"
+          ],
+          "default": "json"
+        },
+        {
+          "name": "month",
+          "flag": "month",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "The month as YYYY-MM, within the last 12 months (the current month counts so far). Defaults to the last whole month.",
+          "example": "2026-11"
+        }
+      ],
+      "headerParams": [],
+      "body": null
     },
     {
       "operationId": "listSegmentContacts",
