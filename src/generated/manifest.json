@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "specTitle": "SMTPfast API",
   "specVersion": "1.0.0",
-  "specHash": "817bdf9779f0346d712db96d22be00ce40ea98b461e3bcc9c29fe8af96efd2a9",
+  "specHash": "a67c5cb91336e2a72351055830832218745f82ea675df2f43edf45244364da84",
   "operationCount": 198,
   "groups": [
     {
@@ -1005,7 +1005,7 @@
             "type": "object",
             "required": false,
             "description": "Re-entry, goal, exits, send window, and the default sender, topic and tracking.",
-            "example": "{\"from\":\"Acme <hello@yourdomain.com>\",\"reentry\":\"once\"}"
+            "example": "{\"from\":\"Acme <hello@example.com>\",\"reentry\":\"once\"}"
           },
           {
             "name": "steps",
@@ -1490,7 +1490,7 @@
             "type": "object",
             "required": false,
             "description": "Re-entry, goal, exits, send window, and the default sender, topic and tracking.",
-            "example": "{\"from\":\"Acme <hello@yourdomain.com>\",\"reentry\":\"once\"}"
+            "example": "{\"from\":\"Acme <hello@example.com>\",\"reentry\":\"once\"}"
           },
           {
             "name": "steps",
@@ -3478,7 +3478,7 @@
             "in": "body",
             "type": "string",
             "required": true,
-            "example": "acme.com"
+            "example": "example.com"
           }
         ]
       }
@@ -4522,7 +4522,7 @@
       "group": "forms",
       "command": "approve-all-pending",
       "summary": "Approve all pending signups",
-      "description": "Confirm pending signups without waiting for the link click, up to 200 per call; call again while `remaining` is above zero. Each one becomes a contact, fires contact.subscribed and gets the welcome email if enabled. Signups whose confirmation email bounced, was marked as spam or failed are left pending and counted in `skipped_undeliverable`. Signups submitted through Tor are left pending and counted in `skipped_tor`. Requires the form:write scope.",
+      "description": "Confirm pending signups without waiting for the link click, up to 200 per call; call again while `remaining` is above zero. Each one becomes a contact, fires contact.subscribed and gets the welcome email if enabled. Signups whose confirmation email bounced, was marked as spam or failed are left pending and counted in `skipped_undeliverable`. Signups submitted through Tor are left pending and counted in `skipped_tor`. Signups whose confirmation was held by the daily limit for the address are left pending and counted in `skipped_held`. Requires the form:write scope.",
       "tags": [
         "Forms"
       ],
@@ -4665,7 +4665,7 @@
             "type": "string",
             "required": false,
             "description": "Sender of the double opt-in confirmation email. The platform address is used when this is unset or its domain is not verified.",
-            "example": "Acme <hello@acme.com>",
+            "example": "Acme <hello@yourapp.com>",
             "nullable": true
           },
           {
@@ -5078,7 +5078,7 @@
             "type": "string",
             "required": false,
             "description": "Sender of the double opt-in confirmation email. The platform address is used when this is unset or its domain is not verified.",
-            "example": "Acme <hello@acme.com>",
+            "example": "Acme <hello@yourapp.com>",
             "nullable": true
           },
           {
@@ -5412,7 +5412,8 @@
               "crimson",
               "bronze",
               "mauve"
-            ]
+            ],
+            "example": "crimson"
           },
           {
             "name": "name",
@@ -6615,7 +6616,8 @@
               "crimson",
               "bronze",
               "mauve"
-            ]
+            ],
+            "example": "crimson"
           },
           {
             "name": "name",
@@ -8051,8 +8053,8 @@
             "in": "body",
             "type": "string",
             "required": false,
-            "description": "Default sender, e.g. \"Acme <orders@acme.com>\". A send can override it.",
-            "example": "Acme <orders@acme.com>",
+            "description": "Default sender, e.g. \"Acme <orders@yourapp.com>\". A send can override it.",
+            "example": "Acme <orders@yourapp.com>",
             "nullable": true
           },
           {
@@ -8354,8 +8356,8 @@
             "in": "body",
             "type": "string",
             "required": false,
-            "description": "Default sender, e.g. \"Acme <orders@acme.com>\". A send can override it.",
-            "example": "Acme <orders@acme.com>",
+            "description": "Default sender, e.g. \"Acme <orders@yourapp.com>\". A send can override it.",
+            "example": "Acme <orders@yourapp.com>",
             "nullable": true
           },
           {
@@ -8463,7 +8465,8 @@
             "enum": [
               "opt_in",
               "opt_out"
-            ]
+            ],
+            "example": "opt_out"
           },
           {
             "name": "description",
@@ -8502,7 +8505,8 @@
               "public",
               "private"
             ],
-            "default": "private"
+            "default": "private",
+            "example": "public"
           }
         ]
       }
@@ -8628,7 +8632,8 @@
             "enum": [
               "public",
               "private"
-            ]
+            ],
+            "example": "public"
           }
         ]
       }

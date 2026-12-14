@@ -2,6 +2,12 @@
 
 All notable changes to the smtpfast CLI. The spec sync workflow adds an entry for each release it publishes.
 
+## [0.25.1] - 2026-12-14
+
+Updated from the live API spec.
+
+The API spec changed, but no command, argument or flag did. Help text may have changed.
+
 ## [0.25.0] - 2026-12-13
 
 Updated from the live API spec.
