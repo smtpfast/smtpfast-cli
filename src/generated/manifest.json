@@ -2,8 +2,8 @@
   "manifestVersion": 1,
   "specTitle": "SMTPfast API",
   "specVersion": "1.0.0",
-  "specHash": "3a7b540fa0de8be458f9806615b5932efb51fa3d9418e4b498f5231b9e2ca525",
-  "operationCount": 199,
+  "specHash": "ea90c4f85ee21671bf3df9da2392878002e5d1c9cfe2740ce31567743f5c9aae",
+  "operationCount": 200,
   "groups": [
     {
       "name": "account",
@@ -3634,7 +3634,7 @@
       "group": "domains",
       "command": "update-receiving",
       "summary": "Update domain settings",
-      "description": "Change one domain setting per request: send receiving_enabled or feedback_forwarding. receiving_enabled turns inbound email on or off for a verified domain (paid plans) and returns the MX record to publish and the receiving status: disabled, pending, active or failed. feedback_forwarding turns the email provider's raw bounce and complaint copies to your Return-Path address on or off; bounces and complaints always show in the dashboard and webhooks. Requires the domain:write scope and an owner or admin.",
+      "description": "Change one domain setting per request: send receiving_enabled or feedback_forwarding. receiving_enabled turns inbound email on or off for a verified domain (paid plans) and returns the MX record to publish and the receiving status: disabled, pending, active or failed. Enabling receiving returns 422 with code inbound_region_not_available if the domain's region does not support inbound email. feedback_forwarding turns the email provider's raw bounce and complaint copies to your Return-Path address on or off; bounces and complaints always show in the dashboard and webhooks. Requires the domain:write scope and an owner or admin.",
       "tags": [
         "Domains",
         "Receiving"
@@ -5039,6 +5039,48 @@
         }
       ],
       "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "listFormSubmissions",
+      "method": "GET",
+      "path": "/v1/forms/{id}/submissions",
+      "group": "forms",
+      "command": "submissions",
+      "summary": "List form submissions",
+      "description": "Returns accepted entries newest first, including repeat submissions and entries awaiting confirmation. Requires form:read.",
+      "tags": [
+        "Forms"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The signup form ID"
+        }
+      ],
+      "queryParams": [
+        {
+          "name": "after",
+          "flag": "after",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "The last submission ID from the previous page."
+        },
+        {
+          "name": "limit",
+          "flag": "limit",
+          "in": "query",
+          "type": "integer",
+          "required": false,
+          "default": 20
+        }
+      ],
       "headerParams": [],
       "body": null
     },

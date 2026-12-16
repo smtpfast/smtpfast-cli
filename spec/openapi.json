@@ -6543,6 +6543,55 @@
         ],
         "type": "object"
       },
+      "FormSubmission": {
+        "properties": {
+          "consent_text": {
+            "description": "The form's consent text at submission time.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "contact_id": {
+            "description": "The contact if one already existed at submission time and still exists.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "email": {
+            "format": "email",
+            "type": "string"
+          },
+          "fields": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Submitted names and non-empty custom answers by field key.",
+            "type": "object"
+          },
+          "form_id": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "form_id",
+          "contact_id",
+          "created_at",
+          "email",
+          "fields",
+          "consent_text"
+        ],
+        "type": "object"
+      },
       "Inbox": {
         "properties": {
           "created_at": {
@@ -11542,12 +11591,33 @@
           "409": {
             "content": {
               "application/json": {
+                "example": {
+                  "code": "team_billing_required",
+                  "error": "Your billing is on your teams now. Switch to a team whose billing you manage to change its plan or buy credits."
+                },
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "hasSubscription": {
+                      "type": "boolean"
+                    },
+                    "retry": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
                 }
               }
             },
-            "description": "Conflict - the resource already exists or changed meanwhile"
+            "description": "Checkout cannot start for this account or team"
           },
           "429": {
             "content": {
@@ -22448,7 +22518,7 @@
         "x-sdk-method": "get"
       },
       "patch": {
-        "description": "Change one domain setting per request: send receiving_enabled or feedback_forwarding. receiving_enabled turns inbound email on or off for a verified domain (paid plans) and returns the MX record to publish and the receiving status: disabled, pending, active or failed. feedback_forwarding turns the email provider's raw bounce and complaint copies to your Return-Path address on or off; bounces and complaints always show in the dashboard and webhooks. Requires the domain:write scope and an owner or admin.",
+        "description": "Change one domain setting per request: send receiving_enabled or feedback_forwarding. receiving_enabled turns inbound email on or off for a verified domain (paid plans) and returns the MX record to publish and the receiving status: disabled, pending, active or failed. Enabling receiving returns 422 with code inbound_region_not_available if the domain's region does not support inbound email. feedback_forwarding turns the email provider's raw bounce and complaint copies to your Return-Path address on or off; bounces and complaints always show in the dashboard and webhooks. Requires the domain:write scope and an owner or admin.",
         "operationId": "updateDomainReceiving",
         "parameters": [
           {
@@ -22576,6 +22646,31 @@
               }
             },
             "description": "Conflict - the resource already exists or changed meanwhile"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "inbound_region_not_available"
+                      ],
+                      "type": "string"
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Inbound email is unavailable in the domain's region"
           },
           "429": {
             "content": {
@@ -27188,6 +27283,161 @@
           "pending"
         ],
         "x-sdk-method": "approve"
+      }
+    },
+    "/v1/forms/{id}/submissions": {
+      "get": {
+        "description": "Returns accepted entries newest first, including repeat submissions and entries awaiting confirmation. Requires form:read.",
+        "operationId": "listFormSubmissions",
+        "parameters": [
+          {
+            "description": "The signup form ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The last submission ID from the previous page.",
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "consent_text": "Send me the weekly newsletter.",
+                      "contact_id": null,
+                      "created_at": "2026-04-05T12:00:00.000Z",
+                      "email": "ana@example.com",
+                      "fields": {
+                        "company": "Acme",
+                        "first_name": "Ana"
+                      },
+                      "form_id": "clx_form123",
+                      "id": "clx_submission123"
+                    }
+                  ],
+                  "has_more": false,
+                  "object": "list"
+                },
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/FormSubmission"
+                      },
+                      "type": "array"
+                    },
+                    "has_more": {
+                      "example": false,
+                      "type": "boolean"
+                    },
+                    "object": {
+                      "example": "list",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "object",
+                    "has_more",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "A page of submissions"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad request - check your payload"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified or insufficient permissions"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period indicated in the Retry-After header"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "List form submissions",
+        "tags": [
+          "Forms"
+        ],
+        "x-sdk-group": [
+          "forms",
+          "submissions"
+        ],
+        "x-sdk-method": "list"
       }
     },
     "/v1/forms/{id}/welcome-preview": {

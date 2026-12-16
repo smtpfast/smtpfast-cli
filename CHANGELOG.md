@@ -2,6 +2,14 @@
 
 All notable changes to the smtpfast CLI. The spec sync workflow adds an entry for each release it publishes.
 
+## [0.27.0] - 2026-12-16
+
+Updated from the live API spec.
+
+### New commands
+
+- `smtpfast forms submissions` (GET /v1/forms/{id}/submissions): List form submissions
+
 ## [0.26.0] - 2026-12-16
 
 Updated from the live API spec.
