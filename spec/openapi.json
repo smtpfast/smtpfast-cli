@@ -5701,7 +5701,7 @@
                     "type": "string"
                   },
                   "value": {
-                    "example": "inbound-smtp.us-east-1.amazonaws.com",
+                    "example": "inbound-smtp.eu-west-2.amazonaws.com",
                     "type": "string"
                   }
                 },
@@ -5721,7 +5721,7 @@
             "type": "object"
           },
           "region": {
-            "example": "us-east-1",
+            "example": "eu-west-2",
             "type": "string"
           },
           "spf_status": {
@@ -21876,7 +21876,7 @@
                       "status": "pending",
                       "ttl": "Auto",
                       "type": "MX",
-                      "value": "feedback-smtp.us-east-1.amazonses.com"
+                      "value": "feedback-smtp.eu-west-2.amazonses.com"
                     },
                     {
                       "category": "sending",
@@ -22492,7 +22492,7 @@
                     "mx_record": {
                       "priority": 10,
                       "type": "MX",
-                      "value": "inbound-smtp.us-east-1.amazonaws.com"
+                      "value": "inbound-smtp.eu-west-2.amazonaws.com"
                     },
                     "published_mx": [],
                     "status": "pending"
@@ -22752,7 +22752,7 @@
               "application/json": {
                 "example": {
                   "provider": "Cloudflare",
-                  "url": "https://dash.cloudflare.com/domainconnect/v2/domainTemplates/providers/smtpfa.st/services/inbound/apply?domain=yourapp.com&region=us-east-1&redirect_uri=https%3A%2F%2Fsmtpfa.st%2Finbound%3Fdomain_connect%3Dcloudflare%26domain%3Ddom_xyz789&key=_dcpubkeyv1&sig=c2lnbmF0dXJlLWV4YW1wbGU%3D"
+                  "url": "https://dash.cloudflare.com/domainconnect/v2/domainTemplates/providers/smtpfa.st/services/inbound/apply?domain=yourapp.com&region=eu-west-2&redirect_uri=https%3A%2F%2Fsmtpfa.st%2Finbound%3Fdomain_connect%3Dcloudflare%26domain%3Ddom_xyz789&key=_dcpubkeyv1&sig=c2lnbmF0dXJlLWV4YW1wbGU%3D"
                 },
                 "schema": {
                   "additionalProperties": true,
@@ -26085,6 +26085,152 @@
           "events"
         ],
         "x-sdk-method": "send"
+      }
+    },
+    "/v1/feedback": {
+      "post": {
+        "description": "Report unclear or incorrect docs or a tool result that looks like a bug. Requires a full-access API key with every default scope and no inbox, recipient or send limits. Available only for teams with FEEDBACK_API enabled; otherwise 404. Limited to 20 submissions per hour and 100 per day per team across all keys and sources. API keys and common secret patterns are redacted before storage. Also available at /feedback with Bearer authentication.",
+        "operationId": "submitFeedback",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "message": "The webhook retry docs do not say how long retries continue.",
+                "metadata": {
+                  "page": "/docs/webhooks",
+                  "tool": "list_webhooks"
+                }
+              },
+              "schema": {
+                "properties": {
+                  "message": {
+                    "description": "What went wrong and what you expected. Must contain non-whitespace text.",
+                    "example": "The webhook retry docs do not say how long retries continue.",
+                    "maxLength": 10000,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "metadata": {
+                    "additionalProperties": true,
+                    "description": "Optional context, at most 8192 UTF-8 bytes when serialized as JSON.",
+                    "example": {
+                      "page": "/docs/webhooks",
+                      "tool": "list_webhooks"
+                    },
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "message"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "d160e92f-1dc4-4d15-b232-cd42b03a2619",
+                  "object": "feedback"
+                },
+                "schema": {
+                  "properties": {
+                    "id": {
+                      "example": "d160e92f-1dc4-4d15-b232-cd42b03a2619",
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "object": {
+                      "enum": [
+                        "feedback"
+                      ],
+                      "example": "feedback",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "object",
+                    "id"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Feedback saved"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad request - check your payload"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified or insufficient permissions"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period indicated in the Retry-After header"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Submit product feedback",
+        "tags": [
+          "Feedback"
+        ],
+        "x-sdk-group": [
+          "feedback"
+        ],
+        "x-sdk-method": "submit"
       }
     },
     "/v1/forms": {
@@ -37276,6 +37422,10 @@
     }
   ],
   "tags": [
+    {
+      "description": "Product feedback from developers and agents",
+      "name": "Feedback"
+    },
     {
       "description": "The event log behind the Logs page",
       "name": "Logs"

@@ -2,8 +2,8 @@
   "manifestVersion": 1,
   "specTitle": "SMTPfast API",
   "specVersion": "1.0.0",
-  "specHash": "a67c5cb91336e2a72351055830832218745f82ea675df2f43edf45244364da84",
-  "operationCount": 198,
+  "specHash": "3a7b540fa0de8be458f9806615b5932efb51fa3d9418e4b498f5231b9e2ca525",
+  "operationCount": 199,
   "groups": [
     {
       "name": "account",
@@ -60,6 +60,10 @@
     {
       "name": "events",
       "description": "Manage subscribers, subscription status, and custom properties"
+    },
+    {
+      "name": "feedback",
+      "description": "Product feedback from developers and agents"
     },
     {
       "name": "forms",
@@ -4511,6 +4515,46 @@
             "required": false,
             "description": "Event properties, at most 8 KB; properties is accepted too. Automation conditions and filters read them as event.<key>.",
             "example": "{\"source\":\"checkout\"}"
+          }
+        ]
+      }
+    },
+    {
+      "operationId": "submitFeedback",
+      "method": "POST",
+      "path": "/v1/feedback",
+      "group": "feedback",
+      "command": "submit",
+      "summary": "Submit product feedback",
+      "description": "Report unclear or incorrect docs or a tool result that looks like a bug. Requires a full-access API key with every default scope and no inbox, recipient or send limits. Available only for teams with FEEDBACK_API enabled; otherwise 404. Limited to 20 submissions per hour and 100 per day per team across all keys and sources. API keys and common secret patterns are redacted before storage. Also available at /feedback with Bearer authentication.",
+      "tags": [
+        "Feedback"
+      ],
+      "pathParams": [],
+      "queryParams": [],
+      "headerParams": [],
+      "body": {
+        "required": true,
+        "contentType": "application/json",
+        "type": "object",
+        "fields": [
+          {
+            "name": "message",
+            "flag": "message",
+            "in": "body",
+            "type": "string",
+            "required": true,
+            "description": "What went wrong and what you expected. Must contain non-whitespace text.",
+            "example": "The webhook retry docs do not say how long retries continue."
+          },
+          {
+            "name": "metadata",
+            "flag": "metadata",
+            "in": "body",
+            "type": "object",
+            "required": false,
+            "description": "Optional context, at most 8192 UTF-8 bytes when serialized as JSON.",
+            "example": "{\"page\":\"/docs/webhooks\",\"tool\":\"list_webhooks\"}"
           }
         ]
       }

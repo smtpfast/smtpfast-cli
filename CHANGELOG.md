@@ -2,6 +2,14 @@
 
 All notable changes to the smtpfast CLI. The spec sync workflow adds an entry for each release it publishes.
 
+## [0.26.0] - 2026-12-16
+
+Updated from the live API spec.
+
+### New commands
+
+- `smtpfast feedback submit` (POST /v1/feedback): Submit product feedback
+
 ## [0.25.1] - 2026-12-14
 
 Updated from the live API spec.
