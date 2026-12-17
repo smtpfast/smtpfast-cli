@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "specTitle": "SMTPfast API",
   "specVersion": "1.0.0",
-  "specHash": "ea90c4f85ee21671bf3df9da2392878002e5d1c9cfe2740ce31567743f5c9aae",
+  "specHash": "ae04932a6fd090acd1d265a9b9cca4bce3db580e2931db126980dbed55d32813",
   "operationCount": 200,
   "groups": [
     {
@@ -3453,6 +3453,19 @@
             "required": true,
             "description": "The domain name to register for sending",
             "example": "yourapp.com"
+          },
+          {
+            "name": "region",
+            "flag": "region",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "Where we send from and store mail for this domain. Choose eu-west-2 (London, the default) or eu-central-1 (Frankfurt, if available to your team). You cannot change it later.",
+            "enum": [
+              "eu-west-2",
+              "eu-central-1"
+            ],
+            "default": "eu-west-2"
           }
         ]
       }

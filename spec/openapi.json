@@ -7,6 +7,15 @@
             "description": "The domain name to register for sending",
             "example": "yourapp.com",
             "type": "string"
+          },
+          "region": {
+            "default": "eu-west-2",
+            "description": "Where we send from and store mail for this domain. Choose eu-west-2 (London, the default) or eu-central-1 (Frankfurt, if available to your team). You cannot change it later.",
+            "enum": [
+              "eu-west-2",
+              "eu-central-1"
+            ],
+            "type": "string"
           }
         },
         "required": [
@@ -5406,7 +5415,7 @@
         "type": "object"
       },
       "Domain": {
-        "description": "POST /v1/domains returns id, domain, status, dns_records and created_at. GET /v1/domains/{id} adds the verification detail, a live DNS check of each record and the receiving settings.",
+        "description": "POST /v1/domains returns id, domain, region, status, dns_records and created_at. GET /v1/domains/{id} adds the verification detail, a live DNS check of each record and the receiving settings.",
         "properties": {
           "created_at": {
             "example": "2026-04-05T12:00:00Z",
@@ -5766,6 +5775,7 @@
         "required": [
           "id",
           "domain",
+          "region",
           "status",
           "dns_records",
           "created_at"
@@ -5819,6 +5829,10 @@
             "example": "disabled",
             "type": "string"
           },
+          "region": {
+            "example": "eu-west-2",
+            "type": "string"
+          },
           "spf_status": {
             "example": "verified",
             "type": "string"
@@ -5840,6 +5854,7 @@
         "required": [
           "id",
           "domain",
+          "region",
           "status",
           "dkim_status",
           "spf_status",
@@ -21962,6 +21977,7 @@
                   "domain": "yourapp.com",
                   "id": "dom_xyz789",
                   "name": "yourapp.com",
+                  "region": "eu-west-2",
                   "status": "pending"
                 },
                 "schema": {
@@ -22020,6 +22036,42 @@
               }
             },
             "description": "Conflict - the resource already exists or changed meanwhile"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "allowed_regions": {
+                      "example": [
+                        "eu-west-2"
+                      ],
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "code": {
+                      "enum": [
+                        "region_not_available"
+                      ],
+                      "type": "string"
+                    },
+                    "error": {
+                      "example": "This region is not available for your team.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "allowed_regions"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The region is unavailable. Choose a region from allowed_regions."
           },
           "429": {
             "content": {

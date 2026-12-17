@@ -2,6 +2,14 @@
 
 All notable changes to the smtpfast CLI. The spec sync workflow adds an entry for each release it publishes.
 
+## [0.28.0] - 2026-12-17
+
+Updated from the live API spec.
+
+### Changed commands
+
+- `smtpfast domains add`: new flags --region
+
 ## [0.27.0] - 2026-12-16
 
 Updated from the live API spec.
