@@ -2,6 +2,15 @@
 
 All notable changes to the smtpfast CLI. The spec sync workflow adds an entry for each release it publishes.
 
+## [0.29.0] - 2026-12-18
+
+Updated from the live API spec.
+
+### Changed commands
+
+- `smtpfast domains add`: new flags --click-tracking, --open-tracking, --transactional-tracking
+- `smtpfast domains update-receiving`: new flags --click-tracking, --open-tracking, --transactional-tracking
+
 ## [0.28.0] - 2026-12-17
 
 Updated from the live API spec.
