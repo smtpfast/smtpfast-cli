@@ -20,10 +20,12 @@
           },
           "region": {
             "default": "eu-west-2",
-            "description": "Where we send from and store mail for this domain. Choose eu-west-2 (London, the default) or eu-central-1 (Frankfurt, if available to your team). You cannot change it later.",
+            "description": "Where we send from and store mail for this domain. Availability depends on your account. An unavailable region returns HTTP 422 with code region_not_available and the list of allowed_regions. You cannot change the region later.",
             "enum": [
               "eu-west-2",
-              "eu-central-1"
+              "eu-central-1",
+              "us-east-1",
+              "ap-northeast-1"
             ],
             "type": "string"
           },

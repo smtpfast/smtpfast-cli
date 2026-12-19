@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "specTitle": "SMTPfast API",
   "specVersion": "1.0.0",
-  "specHash": "aeba5d410f5e3a6a95958320cd9b2fdf02efc5cab8bc2238db2f8fe03a2ba7d4",
+  "specHash": "8dd0bb2667e92ace6d38f6c4e49b180bf6c0616043bdcb364e9c75605812fbdb",
   "operationCount": 200,
   "groups": [
     {
@@ -3482,10 +3482,12 @@
             "in": "body",
             "type": "string",
             "required": false,
-            "description": "Where we send from and store mail for this domain. Choose eu-west-2 (London, the default) or eu-central-1 (Frankfurt, if available to your team). You cannot change it later.",
+            "description": "Where we send from and store mail for this domain. Availability depends on your account. An unavailable region returns HTTP 422 with code region_not_available and the list of allowed_regions. You cannot change the region later.",
             "enum": [
               "eu-west-2",
-              "eu-central-1"
+              "eu-central-1",
+              "us-east-1",
+              "ap-northeast-1"
             ],
             "default": "eu-west-2"
           },
