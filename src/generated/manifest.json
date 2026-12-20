@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "specTitle": "SMTPfast API",
   "specVersion": "1.0.0",
-  "specHash": "8dd0bb2667e92ace6d38f6c4e49b180bf6c0616043bdcb364e9c75605812fbdb",
+  "specHash": "79ceb00336ea8c90d927ee7fefc8b5da3d3f202361f2c07935ee3fbfb72ecdeb",
   "operationCount": 200,
   "groups": [
     {
@@ -1081,7 +1081,7 @@
       "group": "automations",
       "command": "get-metrics",
       "summary": "Get automation metrics",
-      "description": "For runs that started in the window: how many entered, are running, completed, exited (by reason), failed and reached the goal, and per step what was sent, skipped, delivered, opened, clicked and bounced, the yes and no of each condition, and how many runs wait there now. Test runs are left out. Available to teams with automations enabled; other teams get 404. Requires the email:read scope.",
+      "description": "For runs that started in the window: how many entered, are running, completed, exited (by reason), failed and reached the goal, and per step what was sent, skipped, delivered, opened, clicked and bounced, the yes and no of each condition, and how many runs wait there now. Every step appears in flow order, including steps with no activity. Across versions, activity on removed steps follows the published flow. Test runs are left out. Available to teams with automations enabled; other teams get 404. Requires the email:read scope.",
       "tags": [
         "Automations"
       ],
@@ -1343,10 +1343,11 @@
       "group": "automations",
       "command": "send-step-test",
       "summary": "Send a test of an automation email step",
-      "description": "One copy of an email step of the draft, as it is now, to a team member's own address, with the same checks as a broadcast test (verified sender, unsubscribe link, content). Merge tags use a sample contact. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+      "description": "One copy of an email step of the draft, as it is now, to a team member's own address, with the same checks as a broadcast test (verified sender, unsubscribe link, content). Merge tags use a sample contact. The API and dashboard share a limit of 20 step tests per team per hour. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
       "tags": [
         "Automations"
       ],
+      "idempotencyKey": true,
       "pathParams": [
         {
           "name": "id",
@@ -1390,7 +1391,7 @@
       "group": "automations",
       "command": "start-run",
       "summary": "Start an automation run",
-      "description": "Put one existing contact into an active automation, whatever its trigger. The entry filter, consent, the re-entry rule and the hourly entry cap apply. test: true runs it with every wait cut to one minute, for a team member's own address only. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+      "description": "Put one existing contact into an active automation, whatever its trigger. If supplied together, contact_id and email must name the same contact. The entry filter, consent, the re-entry rule and the hourly entry cap apply. test: true runs it with every wait cut to one minute, for a team member's own address only. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
       "tags": [
         "Automations"
       ],

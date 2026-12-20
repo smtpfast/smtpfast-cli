@@ -13770,6 +13770,16 @@
             },
             "description": "Conflict - the resource already exists or changed meanwhile"
           },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Payload too large - over a size limit"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -14380,6 +14390,16 @@
             },
             "description": "Conflict - the resource already exists or changed meanwhile"
           },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Payload too large - over a size limit"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -14921,7 +14941,7 @@
     },
     "/v1/automations/{id}/metrics": {
       "get": {
-        "description": "For runs that started in the window: how many entered, are running, completed, exited (by reason), failed and reached the goal, and per step what was sent, skipped, delivered, opened, clicked and bounced, the yes and no of each condition, and how many runs wait there now. Test runs are left out. Available to teams with automations enabled; other teams get 404. Requires the email:read scope.",
+        "description": "For runs that started in the window: how many entered, are running, completed, exited (by reason), failed and reached the goal, and per step what was sent, skipped, delivered, opened, clicked and bounced, the yes and no of each condition, and how many runs wait there now. Every step appears in flow order, including steps with no activity. Across versions, activity on removed steps follows the published flow. Test runs are left out. Available to teams with automations enabled; other teams get 404. Requires the email:read scope.",
         "operationId": "getAutomationMetrics",
         "parameters": [
           {
@@ -14985,6 +15005,21 @@
                   "goal_reached": 0,
                   "object": "automation_metrics",
                   "steps": [
+                    {
+                      "bounced": 0,
+                      "clicked": 0,
+                      "complained": 0,
+                      "condition_no": 0,
+                      "condition_yes": 0,
+                      "delivered": 0,
+                      "done": 0,
+                      "key": "trigger",
+                      "opened": 0,
+                      "sent": 0,
+                      "skipped": 0,
+                      "unsubscribed": 0,
+                      "waiting_now": 0
+                    },
                     {
                       "bounced": 3,
                       "clicked": 88,
@@ -16048,7 +16083,7 @@
         "x-sdk-method": "list"
       },
       "post": {
-        "description": "Put one existing contact into an active automation, whatever its trigger. The entry filter, consent, the re-entry rule and the hourly entry cap apply. test: true runs it with every wait cut to one minute, for a team member's own address only. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+        "description": "Put one existing contact into an active automation, whatever its trigger. If supplied together, contact_id and email must name the same contact. The entry filter, consent, the re-entry rule and the hourly entry cap apply. test: true runs it with every wait cut to one minute, for a team member's own address only. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
         "operationId": "startAutomationRun",
         "parameters": [
           {
@@ -16160,6 +16195,16 @@
               }
             },
             "description": "Conflict - the resource already exists or changed meanwhile"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Payload too large - over a size limit"
           },
           "422": {
             "content": {
@@ -16465,7 +16510,7 @@
     },
     "/v1/automations/{id}/steps/{key}/test": {
       "post": {
-        "description": "One copy of an email step of the draft, as it is now, to a team member's own address, with the same checks as a broadcast test (verified sender, unsubscribe link, content). Merge tags use a sample contact. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+        "description": "One copy of an email step of the draft, as it is now, to a team member's own address, with the same checks as a broadcast test (verified sender, unsubscribe link, content). Merge tags use a sample contact. The API and dashboard share a limit of 20 step tests per team per hour. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
         "operationId": "sendAutomationStepTest",
         "parameters": [
           {
@@ -16483,6 +16528,16 @@
             "name": "key",
             "required": true,
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Up to 255 characters are used. Retry the same step and recipient within 24 hours to get the first email id. Reusing the key for another request returns 409.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "maxLength": 255,
               "type": "string"
             }
           }
@@ -16586,6 +16641,26 @@
               }
             },
             "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict - the resource already exists or changed meanwhile"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Payload too large - over a size limit"
           },
           "422": {
             "content": {
