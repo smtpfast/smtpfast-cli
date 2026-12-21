@@ -1964,6 +1964,11 @@
                   "segments": {
                     "example": 200,
                     "type": "integer"
+                  },
+                  "validation_checks_included": {
+                    "description": "Included mailbox checks per month",
+                    "example": 500,
+                    "type": "integer"
                   }
                 },
                 "required": [
@@ -1971,6 +1976,7 @@
                   "contacts",
                   "segments",
                   "broadcasts",
+                  "validation_checks_included",
                   "domains",
                   "members"
                 ],
@@ -2158,8 +2164,8 @@
                 "description": "Email Validation API use this month; present only for teams with it enabled",
                 "properties": {
                   "checks": {
-                    "description": "Addresses checked, free and paid",
-                    "example": 120,
+                    "description": "All addresses checked, including free and cached results",
+                    "example": 320,
                     "type": "integer"
                   },
                   "credits_used": {
@@ -2167,8 +2173,18 @@
                     "example": 600,
                     "type": "integer"
                   },
+                  "included_limit": {
+                    "description": "Mailbox checks included each month",
+                    "example": 250,
+                    "type": "integer"
+                  },
+                  "included_remaining": {
+                    "description": "Included checks left this month",
+                    "example": 0,
+                    "type": "integer"
+                  },
                   "paid_checks": {
-                    "description": "Paid Amazon SES checks",
+                    "description": "Mailbox checks charged to prepaid credits",
                     "example": 40,
                     "type": "integer"
                   }
@@ -2176,7 +2192,9 @@
                 "required": [
                   "checks",
                   "paid_checks",
-                  "credits_used"
+                  "credits_used",
+                  "included_limit",
+                  "included_remaining"
                 ],
                 "type": "object"
               },
@@ -3239,6 +3257,113 @@
           "has_more",
           "data",
           "exported_at"
+        ],
+        "type": "object"
+      },
+      "ContactImportJob": {
+        "example": {
+          "created": 0,
+          "created_at": "2026-03-01T09:00:00.000Z",
+          "error": null,
+          "finished_at": null,
+          "id": "c8ba60b4-9c67-41ef-802a-fbf3829d377b",
+          "object": "contact_import_job",
+          "processed": 0,
+          "skipped": 1,
+          "source": "beehiiv",
+          "status": "queued",
+          "suppressed": 0,
+          "total": 2,
+          "updated": 0,
+          "updated_at": "2026-03-01T09:00:00.000Z"
+        },
+        "properties": {
+          "created": {
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "finished_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "enum": [
+              "contact_import_job"
+            ],
+            "type": "string"
+          },
+          "processed": {
+            "description": "Contacts saved in completed batches.",
+            "type": "integer"
+          },
+          "skipped": {
+            "description": "Rows excluded during preview. Excluded from total.",
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "mailchimp",
+              "substack",
+              "beehiiv"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed",
+              "canceled"
+            ],
+            "type": "string"
+          },
+          "suppressed": {
+            "description": "Addresses suppressed at admission for unsubscribes or bounces, including rows not yet processed.",
+            "type": "integer"
+          },
+          "total": {
+            "description": "Unique contacts accepted after preview.",
+            "type": "integer"
+          },
+          "updated": {
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "id",
+          "source",
+          "status",
+          "total",
+          "processed",
+          "created",
+          "updated",
+          "skipped",
+          "suppressed",
+          "error",
+          "created_at",
+          "updated_at",
+          "finished_at"
         ],
         "type": "object"
       },
@@ -6514,8 +6639,228 @@
             "type": "object"
           },
           "credits_used": {
-            "description": "Email credits this address used: 15 for a paid check, else 0",
-            "example": 15,
+            "description": "15 credits for an extra mailbox check, 0 for an included, free or refunded check",
+            "example": 0,
+            "type": "integer"
+          },
+          "did_you_mean": {
+            "description": "The address with a common domain typo fixed, such as gmial.com to gmail.com",
+            "example": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "description": "The address as checked: trimmed and in lower case",
+            "example": "jane@example.org",
+            "type": "string"
+          },
+          "included_remaining": {
+            "description": "Included mailbox checks left for this team in the current UTC month",
+            "example": 49,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "object": {
+            "example": "email_validation",
+            "type": "string"
+          },
+          "result": {
+            "description": "deliverable: send to it. risky: it may bounce, or is disposable or random input. undeliverable: it will not receive mail. unknown: no answer.",
+            "enum": [
+              "deliverable",
+              "risky",
+              "undeliverable",
+              "unknown"
+            ],
+            "example": "deliverable",
+            "type": "string"
+          },
+          "source": {
+            "description": "local covers free syntax, disposable and DNS checks and hard bounces on your team's list in the last 90 days (mailbox low). cache is a free repeat within 30 days of this team's mailbox check. Repeats do not extend it. ses is a new mailbox check.",
+            "enum": [
+              "local",
+              "cache",
+              "ses"
+            ],
+            "example": "ses",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "email",
+          "result",
+          "checks",
+          "did_you_mean",
+          "source",
+          "credits_used",
+          "included_remaining"
+        ],
+        "type": "object"
+      },
+      "EmailValidationEstimate": {
+        "properties": {
+          "credits_estimate": {
+            "description": "15 credits per mailbox check beyond the current included balance",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "free_answers": {
+            "properties": {
+              "cache": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "local": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "local",
+              "cache"
+            ],
+            "type": "object"
+          },
+          "included_remaining": {
+            "description": "Included mailbox checks left for this team in the current UTC month",
+            "example": 49,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "needs_mailbox_check": {
+            "description": "Addresses still needing SES, including checks covered by the plan",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "object": {
+            "enum": [
+              "email_validation_estimate"
+            ],
+            "type": "string"
+          },
+          "total": {
+            "description": "Distinct addresses after trimming and lowercasing",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "object",
+          "total",
+          "free_answers",
+          "needs_mailbox_check",
+          "included_remaining",
+          "credits_estimate"
+        ],
+        "type": "object"
+      },
+      "EmailValidationItem": {
+        "properties": {
+          "checks": {
+            "example": {
+              "disposable": "low",
+              "dns": "high",
+              "mailbox": "high",
+              "random": "low",
+              "role": "low",
+              "syntax": "high"
+            },
+            "properties": {
+              "disposable": {
+                "description": "A disposable (throwaway) mailbox. Confidence high, medium or low; null when it was not checked.",
+                "enum": [
+                  "high",
+                  "medium",
+                  "low",
+                  null
+                ],
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "dns": {
+                "description": "The domain has DNS records that take mail. Confidence high, medium or low; null when it was not checked.",
+                "enum": [
+                  "high",
+                  "medium",
+                  "low",
+                  null
+                ],
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "mailbox": {
+                "description": "The mailbox exists. Confidence high, medium or low; null when it was not checked.",
+                "enum": [
+                  "high",
+                  "medium",
+                  "low",
+                  null
+                ],
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "random": {
+                "description": "The address looks randomly generated. Confidence high, medium or low; null when it was not checked.",
+                "enum": [
+                  "high",
+                  "medium",
+                  "low",
+                  null
+                ],
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "role": {
+                "description": "A role address such as info@ or support@. Confidence high, medium or low; null when it was not checked.",
+                "enum": [
+                  "high",
+                  "medium",
+                  "low",
+                  null
+                ],
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "syntax": {
+                "description": "The address has valid syntax. Confidence high, medium or low; null when it was not checked.",
+                "enum": [
+                  "high",
+                  "medium",
+                  "low",
+                  null
+                ],
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "syntax",
+              "dns",
+              "mailbox",
+              "role",
+              "disposable",
+              "random"
+            ],
+            "type": "object"
+          },
+          "credits_used": {
+            "description": "15 credits for an extra mailbox check, 0 for an included, free or refunded check",
+            "example": 0,
             "type": "integer"
           },
           "did_you_mean": {
@@ -6547,7 +6892,7 @@
             "type": "string"
           },
           "source": {
-            "description": "local: our free checks answered. cache: free, within 30 days of this team's own paid check of the address (repeats do not extend it). ses: a paid check now.",
+            "description": "local covers free syntax, disposable and DNS checks and hard bounces on your team's list in the last 90 days (mailbox low). cache is a free repeat within 30 days of this team's mailbox check. Repeats do not extend it. ses is a new mailbox check.",
             "enum": [
               "local",
               "cache",
@@ -6572,18 +6917,24 @@
         "properties": {
           "credits_used": {
             "description": "Email credits the whole batch used",
-            "example": 30,
+            "example": 0,
             "type": "integer"
           },
           "data": {
             "items": {
-              "$ref": "#/components/schemas/EmailValidation"
+              "$ref": "#/components/schemas/EmailValidationItem"
             },
             "type": "array"
           },
           "has_more": {
             "example": false,
             "type": "boolean"
+          },
+          "included_remaining": {
+            "description": "Included mailbox checks left for this team in the current UTC month",
+            "example": 49,
+            "minimum": 0,
+            "type": "integer"
           },
           "object": {
             "example": "list",
@@ -6594,7 +6945,8 @@
           "object",
           "has_more",
           "data",
-          "credits_used"
+          "credits_used",
+          "included_remaining"
         ],
         "type": "object"
       },
@@ -10888,6 +11240,26 @@
             ],
             "type": "object"
           },
+          "email_validations": {
+            "description": "Mailbox checks reset with the monthly email allowance.",
+            "properties": {
+              "included_limit": {
+                "description": "Mailbox checks included each month",
+                "example": 250,
+                "type": "integer"
+              },
+              "included_remaining": {
+                "description": "Included checks left this month",
+                "example": 210,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "included_limit",
+              "included_remaining"
+            ],
+            "type": "object"
+          },
           "emails": {
             "properties": {
               "credits": {
@@ -11038,6 +11410,7 @@
         "required": [
           "object",
           "emails",
+          "email_validations",
           "contacts",
           "segments",
           "broadcasts",
@@ -16723,7 +17096,8 @@
                       "domains": null,
                       "emails": 200000,
                       "members": 25,
-                      "segments": 200
+                      "segments": 200,
+                      "validation_checks_included": 500
                     },
                     "name": "Scale",
                     "plan": "scale",
@@ -16750,6 +17124,13 @@
                     "domains": {
                       "limit": null,
                       "used": 2
+                    },
+                    "email_validations": {
+                      "checks": 120,
+                      "credits_used": 0,
+                      "included_limit": 250,
+                      "included_remaining": 210,
+                      "paid_checks": 0
                     },
                     "emails": {
                       "credits": 0,
@@ -20658,7 +21039,7 @@
         "x-sdk-method": "list"
       },
       "post": {
-        "description": "Create one contact, or send { contacts: [...] } to create or update up to 500 at once. The single form returns 409 when the email already exists; the bulk form matches existing contacts by email and updates them, or with on_conflict skip leaves them alone, and says per contact whether it was created. topics sets topic choices, as in Resend. With skip_invalid the bulk form imports the valid contacts and lists the others in errors. New contacts count against the contact limit of the team's own plan; only new addresses count. Over the limit the request is refused whole with 402 and { error, used, limit }, plus attempted_new and would_be_over for the bulk form. A team already above a lower limit keeps its contacts. Supports firstName/lastName and first_name/last_name aliases for Resend compatibility.",
+        "description": "Create one contact, or send { contacts: [...] } to create or update up to 500 at once. The single form returns 409 when the email already exists; the bulk form matches existing contacts by email and updates them, or with on_conflict skip leaves them alone, and says per contact whether it was created. topics sets topic choices, as in Resend. With skip_invalid the bulk form imports the valid contacts and lists the others in errors. New contacts count against the contact limit of the team's own plan; only new addresses count. Over the limit the request is refused whole with 402 and { error, used, limit }, plus attempted_new and would_be_over for the bulk form. A team already above a lower limit keeps its contacts. Supports firstName/lastName and first_name/last_name aliases for Resend compatibility. Teams with background imports enabled can preview a provider export by sending source (mailchimp, substack or beehiiv) and files with the original name, encoding gzip and base64 gzip bytes. Up to 500,000 rows, 28 MiB compressed, 120 MiB unpacked and 39 MiB of JSON. Review mappings, then resend with preview false and the signed preview_token. A 202 returns a job. Only one import per team can be queued or running.",
         "operationId": "createContact",
         "requestBody": {
           "content": {
@@ -20694,6 +21075,16 @@
               }
             },
             "description": "Contact created. The bulk form returns the created, updated and skipped contacts as a list."
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactImportJob"
+                }
+              }
+            },
+            "description": "Provider import queued. Poll GET /v1/contacts/imports/{id} for progress."
           },
           "400": {
             "content": {
@@ -20744,6 +21135,9 @@
               }
             },
             "description": "Conflict - the resource already exists or changed meanwhile"
+          },
+          "413": {
+            "description": "Import request too large."
           },
           "429": {
             "content": {
@@ -20882,6 +21276,301 @@
           "contacts"
         ],
         "x-sdk-method": "export"
+      }
+    },
+    "/v1/contacts/imports": {
+      "get": {
+        "description": "List this team's background imports, newest first. Requires contact:read and background imports enabled.",
+        "operationId": "listContactImports",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/ContactImportJob"
+                      },
+                      "type": "array"
+                    },
+                    "has_more": {
+                      "example": false,
+                      "type": "boolean"
+                    },
+                    "object": {
+                      "example": "list",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "object",
+                    "has_more",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Contact imports"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified or insufficient permissions"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period indicated in the Retry-After header"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "List contact imports",
+        "tags": [
+          "Contacts"
+        ],
+        "x-sdk-group": [
+          "contacts",
+          "imports"
+        ],
+        "x-sdk-method": "list"
+      }
+    },
+    "/v1/contacts/imports/{id}": {
+      "get": {
+        "description": "Read a background import for this team. Poll every two seconds while queued or running. Requires contact:read.",
+        "operationId": "getContactImport",
+        "parameters": [
+          {
+            "description": "Import job ID from the 202 response",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactImportJob"
+                }
+              }
+            },
+            "description": "Current progress or final counts"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified or insufficient permissions"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period indicated in the Retry-After header"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Get a contact import",
+        "tags": [
+          "Contacts"
+        ],
+        "x-sdk-group": [
+          "contacts",
+          "imports"
+        ],
+        "x-sdk-method": "get"
+      }
+    },
+    "/v1/contacts/imports/{id}/cancel": {
+      "post": {
+        "description": "Stop a queued or running import and discard its remaining rows. Completed batches and all imported suppressions stay saved. Repeating this request returns the current job. Requires contact:write.",
+        "operationId": "cancelContactImport",
+        "parameters": [
+          {
+            "description": "Import job ID from the 202 response",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactImportJob"
+                }
+              }
+            },
+            "description": "Canceled or already finished import"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified or insufficient permissions"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period indicated in the Retry-After header"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Cancel a contact import",
+        "tags": [
+          "Contacts"
+        ],
+        "x-sdk-group": [
+          "contacts",
+          "imports"
+        ],
+        "x-sdk-method": "cancel"
       }
     },
     "/v1/contacts/{id}": {
@@ -25190,7 +25879,7 @@
     },
     "/v1/emails/validate": {
       "post": {
-        "description": "Check whether an address can receive mail before you send to it or store it. Our free checks run first (syntax, a list of disposable domains, and whether the domain can take mail); when they answer, nothing is charged (source local). An address this team itself had a paid check of in the last 30 days comes from the cache, also free (source cache); another team's checks never count. Every other address is a paid check of 15 email credits from the team's prepaid credits (source ses), never from the monthly email allowance; without enough credits the answer is 402 and nothing is charged. A check that SES cannot answer is refunded. Paid plans only, with at least one verified sending domain (403 otherwise). Each team may check a number of addresses per UTC day (every source counts, a lower number in the team's first 14 days); past it the answer is 429 until midnight UTC. Send an Idempotency-Key header to make a retry safe: within 24 hours the same key and body return the first answer without charging again, and a different body with that key is a 409. A key limited to inboxes, recipients or a send limit is refused with 403. When SES cannot answer a single check the answer is 503 with Retry-After, and nothing is charged. Available to teams with email validation enabled; other teams get 404. Requires the email:send scope.",
+        "description": "Check whether an address can receive mail before you send to it or store it. A hard bounce on your team's suppression list in the last 90 days returns undeliverable as a free local answer (source local). Complaints do not qualify. Syntax, disposable domain and mail server checks (source local) and repeats within 30 days of your team's own mailbox check (source cache) are also free. Only public DNS answers are shared across teams for 24 hours. Mailbox checks (source ses) use your team's included checks first. Each month Starter includes 50, Growth 250 and every Scale tier 500. Unused checks expire when the monthly email allowance resets. Each extra check costs $0.015 (15 prepaid email credits). Without enough credits the answer is 402 and nothing is charged. A check that SES cannot answer is refunded. Paid plans only, with at least one verified sending domain (403 otherwise). Each team may check a number of addresses per UTC day (free answers and estimates count, with a lower limit in the team's first 14 days). Past it the answer is 429 until midnight UTC. Send an Idempotency-Key header to make a retry safe: within 24 hours the same key and body return the first answer without charging again, and a different body with that key is a 409. A key limited to inboxes, recipients or a send limit is refused with 403. When SES cannot answer a single check the answer is 503 with Retry-After, and nothing is charged. Available to teams with email validation enabled. Other teams get 404. Requires the email:send scope.",
         "operationId": "validateEmail",
         "parameters": [
           {
@@ -25259,11 +25948,42 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "insufficient_credits"
+                      ],
+                      "type": "string"
+                    },
+                    "credit_balance": {
+                      "type": "integer"
+                    },
+                    "credits_needed": {
+                      "description": "Total credits needed after applying included checks",
+                      "type": "integer"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "included_remaining": {
+                      "description": "Included mailbox checks left for this team in the current UTC month",
+                      "example": 49,
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "credits_needed",
+                    "credit_balance",
+                    "included_remaining"
+                  ],
+                  "type": "object"
                 }
               }
             },
-            "description": "Plan limit reached - upgrade the plan to add more"
+            "description": "Prepaid credits cannot cover the extra mailbox checks. The request uses no checks or credits."
           },
           "403": {
             "content": {
@@ -25319,11 +26039,33 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "validation_unavailable"
+                      ],
+                      "type": "string"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "included_remaining": {
+                      "description": "Included mailbox checks left for this team in the current UTC month",
+                      "example": 49,
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "included_remaining"
+                  ],
+                  "type": "object"
                 }
               }
             },
-            "description": "Amazon SES could not answer - retry after the Retry-After header; nothing was charged"
+            "description": "Amazon SES could not answer. Retry after the Retry-After header. Nothing was charged."
           }
         },
         "summary": "Validate an email address",
@@ -25338,7 +26080,7 @@
     },
     "/v1/emails/validate/batch": {
       "post": {
-        "description": "Check up to 100 addresses in one request; the same address twice is checked once. Our free checks run first (syntax, a list of disposable domains, and whether the domain can take mail); when they answer, nothing is charged (source local). An address this team itself had a paid check of in the last 30 days comes from the cache, also free (source cache); another team's checks never count. Every other address is a paid check of 15 email credits from the team's prepaid credits (source ses), never from the monthly email allowance; without enough credits the answer is 402 and nothing is charged. A check that SES cannot answer is refunded. Paid plans only, with at least one verified sending domain (403 otherwise). Each team may check a number of addresses per UTC day (every source counts, a lower number in the team's first 14 days); past it the answer is 429 until midnight UTC. Send an Idempotency-Key header to make a retry safe: within 24 hours the same key and body return the first answer without charging again, and a different body with that key is a 409. A key limited to inboxes, recipients or a send limit is refused with 403. The credits for every paid check in the batch are taken together, so a batch the credits do not cover is refused whole. An address SES cannot answer comes back unknown with credits_used 0. Available to teams with email validation enabled; other teams get 404. Requires the email:send scope.",
+        "description": "Check up to 100 addresses in one request. The same address twice is checked once. A hard bounce on your team's suppression list in the last 90 days returns undeliverable as a free local answer (source local). Complaints do not qualify. Syntax, disposable domain and mail server checks (source local) and repeats within 30 days of your team's own mailbox check (source cache) are also free. Only public DNS answers are shared across teams for 24 hours. Mailbox checks (source ses) use your team's included checks first. Each month Starter includes 50, Growth 250 and every Scale tier 500. Unused checks expire when the monthly email allowance resets. Each extra check costs $0.015 (15 prepaid email credits). Without enough credits the answer is 402 and nothing is charged. A check that SES cannot answer is refunded. Paid plans only, with at least one verified sending domain (403 otherwise). Each team may check a number of addresses per UTC day (free answers and estimates count, with a lower limit in the team's first 14 days). Past it the answer is 429 until midnight UTC. Send an Idempotency-Key header to make a retry safe: within 24 hours the same key and body return the first answer without charging again, and a different body with that key is a 409. A key limited to inboxes, recipients or a send limit is refused with 403. Included checks apply in input order. If credits cannot cover the remaining checks, the whole batch is refused. An address SES cannot answer comes back unknown with credits_used 0. Use POST /v1/emails/validate/estimate to preview the cost. Available to teams with email validation enabled. Other teams get 404. Requires the email:send scope.",
         "operationId": "validateEmailBatch",
         "parameters": [
           {
@@ -25421,6 +26163,7 @@
                     }
                   ],
                   "has_more": false,
+                  "included_remaining": 0,
                   "object": "list"
                 },
                 "schema": {
@@ -25454,11 +26197,42 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "insufficient_credits"
+                      ],
+                      "type": "string"
+                    },
+                    "credit_balance": {
+                      "type": "integer"
+                    },
+                    "credits_needed": {
+                      "description": "Total credits needed after applying included checks",
+                      "type": "integer"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "included_remaining": {
+                      "description": "Included mailbox checks left for this team in the current UTC month",
+                      "example": 49,
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "credits_needed",
+                    "credit_balance",
+                    "included_remaining"
+                  ],
+                  "type": "object"
                 }
               }
             },
-            "description": "Plan limit reached - upgrade the plan to add more"
+            "description": "Prepaid credits cannot cover the extra mailbox checks. The request uses no checks or credits."
           },
           "403": {
             "content": {
@@ -25519,6 +26293,131 @@
           "emails"
         ],
         "x-sdk-method": "validateBatch"
+      }
+    },
+    "/v1/emails/validate/estimate": {
+      "post": {
+        "description": "Send the same addresses as a batch to estimate credits after free answers and included checks. Local answers include hard bounces on your team's suppression list in the last 90 days. Each distinct address after trimming and lowercasing counts toward the same daily validation limit as a live batch (429 with Retry-After). Estimates skip SES, store no validation results and use no included checks or credits. Each request returns a fresh estimate, even with an Idempotency-Key. Requires a paid plan, a verified sending domain and an unrestricted key with the email:send scope. Available to teams with email validation enabled. Other teams get 404.",
+        "operationId": "estimateEmailValidation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "emails": {
+                    "example": [
+                      "jane@example.org",
+                      "info@example.net"
+                    ],
+                    "items": {
+                      "maxLength": 320,
+                      "type": "string"
+                    },
+                    "maxItems": 100,
+                    "minItems": 1,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "emails"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "credits_estimate": 15,
+                  "free_answers": {
+                    "cache": 0,
+                    "local": 1
+                  },
+                  "included_remaining": 0,
+                  "needs_mailbox_check": 1,
+                  "object": "email_validation_estimate",
+                  "total": 2
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/EmailValidationEstimate"
+                }
+              }
+            },
+            "description": "Estimated credits for the distinct addresses in the batch"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad request - check your payload"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified or insufficient permissions"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period indicated in the Retry-After header"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Estimate the cost of a validation batch",
+        "tags": [
+          "Emails"
+        ],
+        "x-sdk-group": [
+          "emails"
+        ],
+        "x-sdk-method": "estimateValidation"
       }
     },
     "/v1/emails/{id}": {
@@ -36267,7 +37166,7 @@
     },
     "/v1/usage": {
       "get": {
-        "description": "Usage and plan limits in the same shape as Resend's GET /usage: emails in the last 24 hours and this month (with the reset time), contacts, segments, broadcasts this month, domains, and the rate limit. A null limit means no cap. Received mail does not count against the email limit, and prepaid credits are an extra field. Every limit is the team's own: its plan, its monthly emails and its credits. Contacts and segments are counted per team. Requires no scope.",
+        "description": "Usage and plan limits in the same shape as Resend's GET /usage: emails in the last 24 hours and this month (with the reset time), contacts, segments, broadcasts this month, domains, and the rate limit. A null limit means no cap. Received mail does not count against the email limit, and extra fields show prepaid credits and included mailbox checks left this month. Every limit is the team's own: its plan, its monthly emails and its credits. Contacts and segments are counted per team. Requires no scope.",
         "operationId": "getUsage",
         "responses": {
           "200": {

@@ -2,6 +2,17 @@
 
 All notable changes to the smtpfast CLI. The spec sync workflow adds an entry for each release it publishes.
 
+## [0.30.0] - 2026-12-21
+
+Updated from the live API spec.
+
+### New commands
+
+- `smtpfast contacts cancel-import` (POST /v1/contacts/imports/{id}/cancel): Cancel a contact import
+- `smtpfast contacts get-import` (GET /v1/contacts/imports/{id}): Get a contact import
+- `smtpfast contacts imports` (GET /v1/contacts/imports): List contact imports
+- `smtpfast emails estimate-validation` (POST /v1/emails/validate/estimate): Estimate the cost of a validation batch
+
 ## [0.29.2] - 2026-12-20
 
 Updated from the live API spec.

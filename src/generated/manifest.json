@@ -2,8 +2,8 @@
   "manifestVersion": 1,
   "specTitle": "SMTPfast API",
   "specVersion": "1.0.0",
-  "specHash": "79ceb00336ea8c90d927ee7fefc8b5da3d3f202361f2c07935ee3fbfb72ecdeb",
-  "operationCount": 200,
+  "specHash": "ab5369251e89c17c7a72c6ce76406c902a73f50030dffb2e4f8d4f1efe7dcde6",
+  "operationCount": 204,
   "groups": [
     {
       "name": "account",
@@ -277,7 +277,7 @@
       "group": "account",
       "command": "usage",
       "summary": "Usage against the plan",
-      "description": "Usage and plan limits in the same shape as Resend's GET /usage: emails in the last 24 hours and this month (with the reset time), contacts, segments, broadcasts this month, domains, and the rate limit. A null limit means no cap. Received mail does not count against the email limit, and prepaid credits are an extra field. Every limit is the team's own: its plan, its monthly emails and its credits. Contacts and segments are counted per team. Requires no scope.",
+      "description": "Usage and plan limits in the same shape as Resend's GET /usage: emails in the last 24 hours and this month (with the reset time), contacts, segments, broadcasts this month, domains, and the rate limit. A null limit means no cap. Received mail does not count against the email limit, and extra fields show prepaid credits and included mailbox checks left this month. Every limit is the team's own: its plan, its monthly emails and its credits. Contacts and segments are counted per team. Requires no scope.",
       "tags": [
         "Account"
       ],
@@ -2805,13 +2805,38 @@
       "body": null
     },
     {
+      "operationId": "cancelContactImport",
+      "method": "POST",
+      "path": "/v1/contacts/imports/{id}/cancel",
+      "group": "contacts",
+      "command": "cancel-import",
+      "summary": "Cancel a contact import",
+      "description": "Stop a queued or running import and discard its remaining rows. Completed batches and all imported suppressions stay saved. Repeating this request returns the current job. Requires contact:write.",
+      "tags": [
+        "Contacts"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Import job ID from the 202 response"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
       "operationId": "createContact",
       "method": "POST",
       "path": "/v1/contacts",
       "group": "contacts",
       "command": "create",
       "summary": "Create a contact",
-      "description": "Create one contact, or send { contacts: [...] } to create or update up to 500 at once. The single form returns 409 when the email already exists; the bulk form matches existing contacts by email and updates them, or with on_conflict skip leaves them alone, and says per contact whether it was created. topics sets topic choices, as in Resend. With skip_invalid the bulk form imports the valid contacts and lists the others in errors. New contacts count against the contact limit of the team's own plan; only new addresses count. Over the limit the request is refused whole with 402 and { error, used, limit }, plus attempted_new and would_be_over for the bulk form. A team already above a lower limit keeps its contacts. Supports firstName/lastName and first_name/last_name aliases for Resend compatibility.",
+      "description": "Create one contact, or send { contacts: [...] } to create or update up to 500 at once. The single form returns 409 when the email already exists; the bulk form matches existing contacts by email and updates them, or with on_conflict skip leaves them alone, and says per contact whether it was created. topics sets topic choices, as in Resend. With skip_invalid the bulk form imports the valid contacts and lists the others in errors. New contacts count against the contact limit of the team's own plan; only new addresses count. Over the limit the request is refused whole with 402 and { error, used, limit }, plus attempted_new and would_be_over for the bulk form. A team already above a lower limit keeps its contacts. Supports firstName/lastName and first_name/last_name aliases for Resend compatibility. Teams with background imports enabled can preview a provider export by sending source (mailchimp, substack or beehiiv) and files with the original name, encoding gzip and base64 gzip bytes. Up to 500,000 rows, 28 MiB compressed, 120 MiB unpacked and 39 MiB of JSON. Review mappings, then resend with preview false and the signed preview_token. A 202 returns a job. Only one import per team can be queued or running.",
       "tags": [
         "Contacts"
       ],
@@ -3105,6 +3130,64 @@
         }
       ],
       "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "getContactImport",
+      "method": "GET",
+      "path": "/v1/contacts/imports/{id}",
+      "group": "contacts",
+      "command": "get-import",
+      "summary": "Get a contact import",
+      "description": "Read a background import for this team. Poll every two seconds while queued or running. Requires contact:read.",
+      "tags": [
+        "Contacts"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Import job ID from the 202 response"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "listContactImports",
+      "method": "GET",
+      "path": "/v1/contacts/imports",
+      "group": "contacts",
+      "command": "imports",
+      "summary": "List contact imports",
+      "description": "List this team's background imports, newest first. Requires contact:read and background imports enabled.",
+      "tags": [
+        "Contacts"
+      ],
+      "pathParams": [],
+      "queryParams": [
+        {
+          "name": "limit",
+          "flag": "limit",
+          "in": "query",
+          "type": "integer",
+          "required": false,
+          "default": 50
+        },
+        {
+          "name": "page",
+          "flag": "page",
+          "in": "query",
+          "type": "integer",
+          "required": false,
+          "default": 1
+        }
+      ],
       "headerParams": [],
       "body": null
     },
@@ -3840,6 +3923,37 @@
       "body": null
     },
     {
+      "operationId": "estimateEmailValidation",
+      "method": "POST",
+      "path": "/v1/emails/validate/estimate",
+      "group": "emails",
+      "command": "estimate-validation",
+      "summary": "Estimate the cost of a validation batch",
+      "description": "Send the same addresses as a batch to estimate credits after free answers and included checks. Local answers include hard bounces on your team's suppression list in the last 90 days. Each distinct address after trimming and lowercasing counts toward the same daily validation limit as a live batch (429 with Retry-After). Estimates skip SES, store no validation results and use no included checks or credits. Each request returns a fresh estimate, even with an Idempotency-Key. Requires a paid plan, a verified sending domain and an unrestricted key with the email:send scope. Available to teams with email validation enabled. Other teams get 404.",
+      "tags": [
+        "Emails"
+      ],
+      "pathParams": [],
+      "queryParams": [],
+      "headerParams": [],
+      "body": {
+        "required": true,
+        "contentType": "application/json",
+        "type": "object",
+        "fields": [
+          {
+            "name": "emails",
+            "flag": "emails",
+            "in": "body",
+            "type": "array",
+            "required": true,
+            "items": "string",
+            "example": "jane@example.org,info@example.net"
+          }
+        ]
+      }
+    },
+    {
       "operationId": "getEmail",
       "method": "GET",
       "path": "/v1/emails/{id}",
@@ -4330,7 +4444,7 @@
       "group": "emails",
       "command": "validate",
       "summary": "Validate an email address",
-      "description": "Check whether an address can receive mail before you send to it or store it. Our free checks run first (syntax, a list of disposable domains, and whether the domain can take mail); when they answer, nothing is charged (source local). An address this team itself had a paid check of in the last 30 days comes from the cache, also free (source cache); another team's checks never count. Every other address is a paid check of 15 email credits from the team's prepaid credits (source ses), never from the monthly email allowance; without enough credits the answer is 402 and nothing is charged. A check that SES cannot answer is refunded. Paid plans only, with at least one verified sending domain (403 otherwise). Each team may check a number of addresses per UTC day (every source counts, a lower number in the team's first 14 days); past it the answer is 429 until midnight UTC. Send an Idempotency-Key header to make a retry safe: within 24 hours the same key and body return the first answer without charging again, and a different body with that key is a 409. A key limited to inboxes, recipients or a send limit is refused with 403. When SES cannot answer a single check the answer is 503 with Retry-After, and nothing is charged. Available to teams with email validation enabled; other teams get 404. Requires the email:send scope.",
+      "description": "Check whether an address can receive mail before you send to it or store it. A hard bounce on your team's suppression list in the last 90 days returns undeliverable as a free local answer (source local). Complaints do not qualify. Syntax, disposable domain and mail server checks (source local) and repeats within 30 days of your team's own mailbox check (source cache) are also free. Only public DNS answers are shared across teams for 24 hours. Mailbox checks (source ses) use your team's included checks first. Each month Starter includes 50, Growth 250 and every Scale tier 500. Unused checks expire when the monthly email allowance resets. Each extra check costs $0.015 (15 prepaid email credits). Without enough credits the answer is 402 and nothing is charged. A check that SES cannot answer is refunded. Paid plans only, with at least one verified sending domain (403 otherwise). Each team may check a number of addresses per UTC day (free answers and estimates count, with a lower limit in the team's first 14 days). Past it the answer is 429 until midnight UTC. Send an Idempotency-Key header to make a retry safe: within 24 hours the same key and body return the first answer without charging again, and a different body with that key is a 409. A key limited to inboxes, recipients or a send limit is refused with 403. When SES cannot answer a single check the answer is 503 with Retry-After, and nothing is charged. Available to teams with email validation enabled. Other teams get 404. Requires the email:send scope.",
       "tags": [
         "Emails"
       ],
@@ -4361,7 +4475,7 @@
       "group": "emails",
       "command": "validate-batch",
       "summary": "Validate up to 100 addresses",
-      "description": "Check up to 100 addresses in one request; the same address twice is checked once. Our free checks run first (syntax, a list of disposable domains, and whether the domain can take mail); when they answer, nothing is charged (source local). An address this team itself had a paid check of in the last 30 days comes from the cache, also free (source cache); another team's checks never count. Every other address is a paid check of 15 email credits from the team's prepaid credits (source ses), never from the monthly email allowance; without enough credits the answer is 402 and nothing is charged. A check that SES cannot answer is refunded. Paid plans only, with at least one verified sending domain (403 otherwise). Each team may check a number of addresses per UTC day (every source counts, a lower number in the team's first 14 days); past it the answer is 429 until midnight UTC. Send an Idempotency-Key header to make a retry safe: within 24 hours the same key and body return the first answer without charging again, and a different body with that key is a 409. A key limited to inboxes, recipients or a send limit is refused with 403. The credits for every paid check in the batch are taken together, so a batch the credits do not cover is refused whole. An address SES cannot answer comes back unknown with credits_used 0. Available to teams with email validation enabled; other teams get 404. Requires the email:send scope.",
+      "description": "Check up to 100 addresses in one request. The same address twice is checked once. A hard bounce on your team's suppression list in the last 90 days returns undeliverable as a free local answer (source local). Complaints do not qualify. Syntax, disposable domain and mail server checks (source local) and repeats within 30 days of your team's own mailbox check (source cache) are also free. Only public DNS answers are shared across teams for 24 hours. Mailbox checks (source ses) use your team's included checks first. Each month Starter includes 50, Growth 250 and every Scale tier 500. Unused checks expire when the monthly email allowance resets. Each extra check costs $0.015 (15 prepaid email credits). Without enough credits the answer is 402 and nothing is charged. A check that SES cannot answer is refunded. Paid plans only, with at least one verified sending domain (403 otherwise). Each team may check a number of addresses per UTC day (free answers and estimates count, with a lower limit in the team's first 14 days). Past it the answer is 429 until midnight UTC. Send an Idempotency-Key header to make a retry safe: within 24 hours the same key and body return the first answer without charging again, and a different body with that key is a 409. A key limited to inboxes, recipients or a send limit is refused with 403. Included checks apply in input order. If credits cannot cover the remaining checks, the whole batch is refused. An address SES cannot answer comes back unknown with credits_used 0. Use POST /v1/emails/validate/estimate to preview the cost. Available to teams with email validation enabled. Other teams get 404. Requires the email:send scope.",
       "tags": [
         "Emails"
       ],
