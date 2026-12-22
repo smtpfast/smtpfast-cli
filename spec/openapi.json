@@ -9150,7 +9150,7 @@
             ]
           },
           "from": {
-            "description": "Sender email address (must belong to a verified domain)",
+            "description": "Sender on a verified domain. For POST /v1/emails only, teams with the test sender enabled can use onboarding@test.smtpfa.st for verified team addresses only (including Cc, Bcc and reply_to). No attachments, custom routing headers or tracking. Limits per UTC day are 10 recipients per team and 500 platform-wide.",
             "example": "hello@yourapp.com",
             "format": "email",
             "type": "string"

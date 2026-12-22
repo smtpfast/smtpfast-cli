@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "specTitle": "SMTPfast API",
   "specVersion": "1.0.0",
-  "specHash": "ab5369251e89c17c7a72c6ce76406c902a73f50030dffb2e4f8d4f1efe7dcde6",
+  "specHash": "5a442f0dd59527394bf67eb0ead0bf15c07d07886f2b130dc6a2afbbb326b850",
   "operationCount": 204,
   "groups": [
     {
@@ -4220,7 +4220,7 @@
             "in": "body",
             "type": "string",
             "required": false,
-            "description": "Sender email address (must belong to a verified domain)",
+            "description": "Sender on a verified domain. For POST /v1/emails only, teams with the test sender enabled can use onboarding@test.smtpfa.st for verified team addresses only (including Cc, Bcc and reply_to). No attachments, custom routing headers or tracking. Limits per UTC day are 10 recipients per team and 500 platform-wide.",
             "example": "hello@yourapp.com"
           },
           {
