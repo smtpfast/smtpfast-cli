@@ -2,6 +2,26 @@
 
 All notable changes to the smtpfast CLI. The spec sync workflow adds an entry for each release it publishes.
 
+## [0.31.0] - 2026-12-23
+
+Updated from the live API spec.
+
+### New commands
+
+- `smtpfast security-checks get` (GET /v1/security-checks): Get security checks
+- `smtpfast security-checks run` (POST /v1/security-checks/run): Run security checks
+- `smtpfast segments preview` (POST /v1/segments/preview): Preview segment rules
+- `smtpfast segments refresh` (POST /v1/segments/{id}/refresh): Refresh a dynamic segment
+
+### Changed commands
+
+- `smtpfast broadcasts create`: new flags --design
+- `smtpfast broadcasts update`: new flags --design
+- `smtpfast segments create`: new flags --rules, --type
+- `smtpfast segments update`: new flags --rules, --type
+- `smtpfast templates create`: new flags --design
+- `smtpfast templates update`: new flags --design
+
 ## [0.30.1] - 2026-12-22
 
 Updated from the live API spec.

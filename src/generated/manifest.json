@@ -2,8 +2,8 @@
   "manifestVersion": 1,
   "specTitle": "SMTPfast API",
   "specVersion": "1.0.0",
-  "specHash": "5a442f0dd59527394bf67eb0ead0bf15c07d07886f2b130dc6a2afbbb326b850",
-  "operationCount": 204,
+  "specHash": "def4a8a172c8231eab265ca9905c47125f7862e18dd0aeb547aed966bc4e8c7a",
+  "operationCount": 208,
   "groups": [
     {
       "name": "account",
@@ -88,6 +88,10 @@
     {
       "name": "reports",
       "description": "Email sending analytics and metrics"
+    },
+    {
+      "name": "security-checks",
+      "description": "Members and invitations"
     },
     {
       "name": "segments",
@@ -1799,6 +1803,15 @@
             "example": "{\"segment_id\":\"clx_segment123\"}"
           },
           {
+            "name": "design",
+            "flag": "design",
+            "in": "body",
+            "type": "object",
+            "required": false,
+            "description": "Not in Resend. A visual email as blocks. SMTPfast renders html and text from it on every save, so it cannot be sent with html, markdown or text (400). null turns it back into a plain HTML body. Refused with 400 while the visual editor is not enabled for the team.",
+            "nullable": true
+          },
+          {
             "name": "from",
             "flag": "from",
             "in": "body",
@@ -1838,6 +1851,7 @@
             "in": "body",
             "type": "string",
             "required": false,
+            "description": "The inbox preview line. On update, null leaves it as it is; send \"\" to clear it. With a design, it is rendered into the HTML.",
             "nullable": true
           },
           {
@@ -2305,6 +2319,15 @@
             "example": "{\"segment_id\":\"clx_segment123\"}"
           },
           {
+            "name": "design",
+            "flag": "design",
+            "in": "body",
+            "type": "object",
+            "required": false,
+            "description": "Not in Resend. A visual email as blocks. SMTPfast renders html and text from it on every save, so it cannot be sent with html, markdown or text (400). null turns it back into a plain HTML body. Refused with 400 while the visual editor is not enabled for the team.",
+            "nullable": true
+          },
+          {
             "name": "from",
             "flag": "from",
             "in": "body",
@@ -2344,6 +2367,7 @@
             "in": "body",
             "type": "string",
             "required": false,
+            "description": "The inbox preview line. On update, null leaves it as it is; send \"\" to clear it. With a design, it is rendered into the HTML.",
             "nullable": true
           },
           {
@@ -7638,6 +7662,38 @@
       "body": null
     },
     {
+      "operationId": "getSecurityChecks",
+      "method": "GET",
+      "path": "/v1/security-checks",
+      "group": "security-checks",
+      "command": "get",
+      "summary": "Get security checks",
+      "description": "The team's latest security checks and score: two-step login, owners and admins, API key scopes and use, connected apps, members' sign-ins, sending domains, their DMARC policy, SDK and CLI versions, and webhooks. They run every week, or every day on Scale plans; the first call for a team runs them. The checks only read. Every member sees the score, statuses, summaries and counts. Affected items are listed only for an owner or admin (for a key, the member who created it), and a key sees only the kinds it can read elsewhere: members with team:manage (never granted to connected apps), API keys and connected apps with apikey:manage, domains with domain:read, webhooks with webhook:read. A key with inbox, recipient or send limits sees none. Security checks are rolling out; a team without them gets 404. Requires the team:read scope.",
+      "tags": [
+        "Team"
+      ],
+      "pathParams": [],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "runSecurityChecks",
+      "method": "POST",
+      "path": "/v1/security-checks/run",
+      "group": "security-checks",
+      "command": "run",
+      "summary": "Run security checks",
+      "description": "Run the checks now and return the result. The checks only read; nothing is changed. At most 10 runs an hour and 50 a day per team (429 with Retry-After). 500 with code run_failed when the run cannot finish; that run is not counted. Every member sees the score, statuses, summaries and counts. Affected items are listed only for an owner or admin (for a key, the member who created it), and a key sees only the kinds it can read elsewhere: members with team:manage (never granted to connected apps), API keys and connected apps with apikey:manage, domains with domain:read, webhooks with webhook:read. A key with inbox, recipient or send limits sees none. Security checks are rolling out; a team without them gets 404. Requires the team:read scope.",
+      "tags": [
+        "Team"
+      ],
+      "pathParams": [],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
       "operationId": "listSegmentContacts",
       "method": "GET",
       "path": "/v1/segments/{id}/contacts",
@@ -7688,7 +7744,7 @@
       "group": "segments",
       "command": "create",
       "summary": "Create a segment",
-      "description": "Create a manual segment for organizing contacts and targeting broadcasts.",
+      "description": "Create a manual segment for organizing contacts and targeting broadcasts. A dynamic segment takes type dynamic and rules instead, and its members are counted in the background; over the plan's dynamic segment limit it is 402.",
       "tags": [
         "Contacts"
       ],
@@ -7725,6 +7781,27 @@
             "type": "string",
             "required": true,
             "example": "Customers"
+          },
+          {
+            "name": "rules",
+            "flag": "rules",
+            "in": "body",
+            "type": "object",
+            "required": false,
+            "description": "Required for a dynamic segment. Members are counted in the background: the segment starts with status building."
+          },
+          {
+            "name": "type",
+            "flag": "type",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "dynamic needs rules, and counts toward the plan's dynamic segment limit (402 over it). A team without dynamic segments gets 403 for dynamic.",
+            "enum": [
+              "manual",
+              "dynamic"
+            ],
+            "default": "manual"
           }
         ]
       }
@@ -7786,11 +7863,75 @@
       "group": "segments",
       "command": "list",
       "summary": "List segments",
-      "description": "Return manual contact segments for the current team.",
+      "description": "Return the contact segments of the current team. With dynamic segments on, each says its type, rules and count status.",
       "tags": [
         "Contacts"
       ],
       "pathParams": [],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "previewSegment",
+      "method": "POST",
+      "path": "/v1/segments/preview",
+      "group": "segments",
+      "command": "preview",
+      "summary": "Preview segment rules",
+      "description": "Count the contacts that unsaved rules match now and return the newest 10 of them, without saving anything. With explain, each sample shows which conditions it meets on its own. At most 30 previews a minute per team (429 with Retry-After). A preview that takes longer than 5 seconds is refused with 422 and code preview_timeout. Dynamic segments are rolling out; a team without them gets 404. Needs the contact:read scope.",
+      "tags": [
+        "Contacts"
+      ],
+      "pathParams": [],
+      "queryParams": [],
+      "headerParams": [],
+      "body": {
+        "required": true,
+        "contentType": "application/json",
+        "type": "object",
+        "fields": [
+          {
+            "name": "explain",
+            "flag": "explain",
+            "in": "body",
+            "type": "boolean",
+            "required": false,
+            "description": "Add matched_conditions to each sample.",
+            "default": false
+          },
+          {
+            "name": "rules",
+            "flag": "rules",
+            "in": "body",
+            "type": "object",
+            "required": true,
+            "description": "Who is in a dynamic segment: contacts who meet all (or any) of 1 to 10 conditions. Conditions do not nest."
+          }
+        ]
+      }
+    },
+    {
+      "operationId": "refreshSegment",
+      "method": "POST",
+      "path": "/v1/segments/{id}/refresh",
+      "group": "segments",
+      "command": "refresh",
+      "summary": "Refresh a dynamic segment",
+      "description": "Count a dynamic segment's members again now, in the background, instead of waiting for the next 15-minute refresh. Answers 202 with the segment in status building; read it again for the result. At most once a minute per segment, saves included, and 10 a minute per team (429 with Retry-After). A manual segment answers 409. Dynamic segments are rolling out; a team without them gets 404. Needs the contact:write scope.",
+      "tags": [
+        "Contacts"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The segment ID"
+        }
+      ],
       "queryParams": [],
       "headerParams": [],
       "body": null
@@ -7802,7 +7943,7 @@
       "group": "segments",
       "command": "update",
       "summary": "Update a segment",
-      "description": "Change the name, description or color of a segment. Only the fields sent change.",
+      "description": "Change the name, description or color of a segment. Only the fields sent change. New rules of a dynamic segment recount its members in the background.",
       "tags": [
         "Contacts"
       ],
@@ -7848,6 +7989,26 @@
             "type": "string",
             "required": false,
             "example": "Customers"
+          },
+          {
+            "name": "rules",
+            "flag": "rules",
+            "in": "body",
+            "type": "object",
+            "required": false,
+            "description": "Dynamic segments only. New rules recount the members in the background; that count starts no automations."
+          },
+          {
+            "name": "type",
+            "flag": "type",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "Only the segment's own type; a segment's type cannot change.",
+            "enum": [
+              "manual",
+              "dynamic"
+            ]
           }
         ]
       }
@@ -8322,6 +8483,15 @@
             "nullable": true
           },
           {
+            "name": "design",
+            "flag": "design",
+            "in": "body",
+            "type": "object",
+            "required": false,
+            "description": "Not in Resend. A visual email as blocks. SMTPfast renders html and text from it on every save, so it cannot be sent with html, markdown or text (400). null turns it back into a plain HTML body. Refused with 400 while the visual editor is not enabled for the team.",
+            "nullable": true
+          },
+          {
             "name": "from",
             "flag": "from",
             "in": "body",
@@ -8412,7 +8582,7 @@
       "group": "templates",
       "command": "delete",
       "summary": "Delete a template",
-      "description": "Delete a template by id or alias. Emails already sent with it are not affected. Requires the email:send scope.",
+      "description": "Delete a template by id or alias. Emails already sent with it are not affected. A template that an active automation sends is refused with 409 used_by_automation, listing the automations; for paused or draft automations it is deleted with a warning. A key with inbox, recipient or send limits gets 403 key_restricted for a template that active or paused automations send. Requires the email:send scope.",
       "tags": [
         "Templates"
       ],
@@ -8537,7 +8707,7 @@
       "group": "templates",
       "command": "publish",
       "summary": "Publish a template",
-      "description": "Publish the current draft. From then on, sends that name this template render this version; later edits change only the draft until the next publish. Pass the updated_at you loaded as expected_updated_at to publish only that version: if the template changed since, it answers 409 revision_conflict. Requires the email:send scope.",
+      "description": "Publish the current draft. From then on, sends that name this template render this version; later edits change only the draft until the next publish. Pass the updated_at you loaded as expected_updated_at to publish only that version: if the template changed since, it answers 409 revision_conflict. A key with inbox, recipient or send limits gets 403 key_restricted for a template that active or paused automations send. Requires the email:send scope.",
       "tags": [
         "Templates"
       ],
@@ -8576,7 +8746,7 @@
       "group": "templates",
       "command": "update",
       "summary": "Update a template",
-      "description": "Change the draft. Only the fields you send change. Sends keep using the published version until you publish again. Pass expected_updated_at to refuse the change if someone else edited the template since you loaded it. Requires the email:send scope.",
+      "description": "Change the draft. Only the fields you send change. Sends keep using the published version until you publish again. Pass expected_updated_at to refuse the change if someone else edited the template since you loaded it. A key with inbox, recipient or send limits gets 403 key_restricted for a template that active or paused automations send. Requires the email:send scope.",
       "tags": [
         "Templates"
       ],
@@ -8614,6 +8784,15 @@
             "type": "string",
             "required": false,
             "description": "Not in Resend. A label for grouping templates in the dashboard.",
+            "nullable": true
+          },
+          {
+            "name": "design",
+            "flag": "design",
+            "in": "body",
+            "type": "object",
+            "required": false,
+            "description": "Not in Resend. A visual email as blocks. SMTPfast renders html and text from it on every save, so it cannot be sent with html, markdown or text (400). null turns it back into a plain HTML body. Refused with 400 while the visual editor is not enabled for the team.",
             "nullable": true
           },
           {

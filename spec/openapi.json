@@ -1425,7 +1425,7 @@
         "type": "object"
       },
       "AutomationSendEmailConfig": {
-        "description": "type send_email. The body (markdown or html, and text when sent) must contain {{unsubscribe_url}}.",
+        "description": "type send_email. Either a body (markdown or html, and text when sent), which must contain {{unsubscribe_url}}, or template_id. With template_id each send renders the template's published version at that moment (never its draft); its variables are filled from the trigger event's data, then the contact's properties, then the template's fallbacks. A template deleted or unpublished later skips the step with skip_reason reference_missing.",
         "properties": {
           "from": {
             "description": "Overrides settings.from: an address or Name <address> on a verified domain",
@@ -1453,7 +1453,13 @@
             "type": "string"
           },
           "subject": {
+            "description": "With template_id, an empty subject uses the template's",
             "maxLength": 998,
+            "type": "string"
+          },
+          "template_id": {
+            "description": "A published template's id or alias. Not with markdown, html or text. Publish checks that it is published and has {{unsubscribe_url}}",
+            "maxLength": 100,
             "type": "string"
           },
           "text": {
@@ -2403,6 +2409,18 @@
           "created_at": {
             "format": "date-time",
             "type": "string"
+          },
+          "design": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EmailDesign"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Not in Resend. The visual email html and text were rendered from, or null. Present only while the visual editor is enabled for the team.",
+            "example": null
           },
           "expected_recipients": {
             "description": "Eligible recipients counted when the send was accepted",
@@ -3914,6 +3932,17 @@
           "audience_meta": {
             "$ref": "#/components/schemas/AudienceMeta"
           },
+          "design": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EmailDesign"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Not in Resend. A visual email as blocks. SMTPfast renders html and text from it on every save, so it cannot be sent with html, markdown or text (400). null turns it back into a plain HTML body. Refused with 400 while the visual editor is not enabled for the team."
+          },
           "from": {
             "description": "Sender on a verified domain. Give it a display name, \"Acme <updates@example.com>\": without one most inboxes, Gmail among them, show the local part (\"updates\") as the sender, and the response carries a from_name_missing warning.",
             "example": "Acme <updates@example.com>",
@@ -3935,6 +3964,7 @@
             "type": "string"
           },
           "preview_text": {
+            "description": "The inbox preview line. On update, null leaves it as it is; send \"\" to clear it. With a design, it is rendered into the HTML.",
             "type": [
               "string",
               "null"
@@ -4172,6 +4202,21 @@
           "name": {
             "example": "Customers",
             "type": "string"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/SegmentRules",
+            "description": "Required for a dynamic segment. Members are counted in the background: the segment starts with status building.",
+            "x-unlaunched": true
+          },
+          "type": {
+            "default": "manual",
+            "description": "dynamic needs rules, and counts toward the plan's dynamic segment limit (402 over it). A team without dynamic segments gets 403 for dynamic.",
+            "enum": [
+              "manual",
+              "dynamic"
+            ],
+            "type": "string",
+            "x-unlaunched": true
           }
         },
         "required": [
@@ -4404,7 +4449,7 @@
         "type": "object"
       },
       "CreateTemplateRequest": {
-        "description": "Requires html, or markdown (an SMTPfast addition).",
+        "description": "Requires html, or markdown or design (SMTPfast additions).",
         "properties": {
           "alias": {
             "description": "A second handle, unique in the team, that works wherever the id does.",
@@ -4422,6 +4467,17 @@
               "string",
               "null"
             ]
+          },
+          "design": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EmailDesign"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Not in Resend. A visual email as blocks. SMTPfast renders html and text from it on every save, so it cannot be sent with html, markdown or text (400). null turns it back into a plain HTML body. Refused with 400 while the visual editor is not enabled for the team."
           },
           "from": {
             "description": "Default sender, e.g. \"Acme <orders@yourapp.com>\". A send can override it.",
@@ -6385,6 +6441,283 @@
         ],
         "type": "object"
       },
+      "EmailDesign": {
+        "additionalProperties": false,
+        "description": "Not in Resend. A visual email: a theme and up to 100 blocks (blocks inside columns count), at most 256 KB as JSON. Text fields can hold merge tags such as {{{FIRST_NAME|there}}}. Links are http(s), mailto, tel or one merge tag.",
+        "example": {
+          "blocks": [
+            {
+              "id": "b1",
+              "level": 1,
+              "text": "Hi {{{FIRST_NAME|there}}}",
+              "type": "heading"
+            },
+            {
+              "id": "b2",
+              "markdown": "Three new features and a **faster** editor.",
+              "type": "text"
+            },
+            {
+              "href": "https://example.com/changelog",
+              "id": "b3",
+              "label": "See what's new",
+              "type": "button"
+            },
+            {
+              "id": "b4",
+              "text": "Acme, 1 Main St",
+              "type": "footer",
+              "unsubscribe_label": "Unsubscribe"
+            }
+          ],
+          "schema": 1,
+          "theme": {
+            "accent": "#047857",
+            "background": "#f3f4f6",
+            "card": "#ffffff",
+            "font": "system",
+            "heading": "#111827",
+            "text": "#4b5563"
+          }
+        },
+        "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/EmailDesignBlock"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
+          "schema": {
+            "enum": [
+              1
+            ],
+            "type": "integer"
+          },
+          "theme": {
+            "$ref": "#/components/schemas/EmailDesignTheme"
+          }
+        },
+        "required": [
+          "schema",
+          "theme",
+          "blocks"
+        ],
+        "type": "object"
+      },
+      "EmailDesignBlock": {
+        "description": "One block. Each type takes its own fields: heading (level, text), text (markdown), image (src, alt, href, width), button (label, href, style), divider, spacer (height), columns (ratio, columns: two lists of text, image and button blocks), rows (rows, total), html (html) and footer (text, unsubscribe_label; last block only). Most take align.",
+        "properties": {
+          "align": {
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "type": "string"
+          },
+          "alt": {
+            "type": "string"
+          },
+          "columns": {
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/EmailDesignBlock"
+              },
+              "type": "array"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "href": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "html": {
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              1,
+              2,
+              3
+            ],
+            "type": "integer"
+          },
+          "markdown": {
+            "description": "Paragraphs, - lists, > quotes, # headings, **bold**, *italic*, `code` and [links](url).",
+            "type": "string"
+          },
+          "mobile_full_width": {
+            "description": "Button only: spans the column on phones.",
+            "type": "boolean"
+          },
+          "ratio": {
+            "enum": [
+              "1:1",
+              "1:2",
+              "2:1"
+            ],
+            "type": "string"
+          },
+          "rows": {
+            "description": "Rows only: label and value pairs, values set to the right. Both can hold merge tags.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "value": {
+                  "maxLength": 200,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ],
+              "type": "object"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array"
+          },
+          "src": {
+            "type": "string"
+          },
+          "style": {
+            "enum": [
+              "primary",
+              "secondary"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "total": {
+            "description": "Rows only: the last row is the total, in bold under a rule.",
+            "type": "boolean"
+          },
+          "type": {
+            "enum": [
+              "heading",
+              "text",
+              "image",
+              "button",
+              "divider",
+              "spacer",
+              "columns",
+              "rows",
+              "html",
+              "footer"
+            ],
+            "type": "string"
+          },
+          "unsubscribe_label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "width": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "type"
+        ],
+        "type": "object"
+      },
+      "EmailDesignTheme": {
+        "additionalProperties": false,
+        "properties": {
+          "accent": {
+            "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+            "type": "string"
+          },
+          "background": {
+            "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+            "type": "string"
+          },
+          "button": {
+            "description": "Button fill. Left out, the accent.",
+            "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+            "type": "string"
+          },
+          "button_text": {
+            "description": "Button label colour. Left out, white or near-black, whichever reads better on the fill.",
+            "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+            "type": "string"
+          },
+          "card": {
+            "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+            "type": "string"
+          },
+          "font": {
+            "enum": [
+              "system",
+              "arial",
+              "verdana",
+              "tahoma",
+              "trebuchet",
+              "georgia",
+              "times",
+              "courier"
+            ],
+            "type": "string"
+          },
+          "heading": {
+            "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+            "type": "string"
+          },
+          "layout": {
+            "description": "The page around the blocks. Left out, card. letter: no card, a 540px reading column. changelog: no card, text above the main heading set small, quiet links. receipt: a compact card for amounts and rows. spotlight: a card whose first image (with no width) meets its edges.",
+            "enum": [
+              "card",
+              "letter",
+              "changelog",
+              "receipt",
+              "spotlight"
+            ],
+            "type": "string"
+          },
+          "link": {
+            "description": "Link colour. Left out, the accent made readable on the card.",
+            "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+            "type": "string"
+          },
+          "text": {
+            "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "background",
+          "card",
+          "text",
+          "heading",
+          "accent",
+          "font"
+        ],
+        "type": "object"
+      },
       "EmailList": {
         "properties": {
           "data": {
@@ -6952,10 +7285,52 @@
       },
       "Error": {
         "properties": {
+          "code": {
+            "description": "A machine-readable reason, on errors that have one.",
+            "type": "string"
+          },
           "error": {
             "description": "A human-readable error message",
             "example": "Invalid API key",
             "type": "string"
+          },
+          "errors": {
+            "description": "Every problem found in a design, when the design was refused.",
+            "items": {
+              "properties": {
+                "blockId": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "path": {
+                  "example": "blocks[2].href",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "issues": {
+            "description": "Every problem found in segment rules, when the rules were refused.",
+            "items": {
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "path": {
+                  "example": "rules.conditions[0].field",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -8911,6 +9286,217 @@
         },
         "type": "object"
       },
+      "SecurityChecks": {
+        "example": {
+          "checks": [
+            {
+              "affected": [
+                {
+                  "detail": "member",
+                  "id": "clx0user0000",
+                  "label": "sam@example.com",
+                  "type": "member"
+                }
+              ],
+              "affected_count": 1,
+              "fix_hint": "Ask them to turn it on in Settings > Security, or require it for the team in Settings > Team.",
+              "id": "member_mfa",
+              "severity": "high",
+              "status": "warn",
+              "summary": "1 member without two-step login.",
+              "title": "Members use two-step login",
+              "weight": 15
+            }
+          ],
+          "details_visible": true,
+          "next_run_at": "2026-12-29T09:00:00.000Z",
+          "object": "security_checks",
+          "ran_at": "2026-12-22T09:00:00.000Z",
+          "score": 78,
+          "status": "complete",
+          "team_id": "clx0team0000",
+          "trigger": "scheduled"
+        },
+        "properties": {
+          "checks": {
+            "items": {
+              "properties": {
+                "affected": {
+                  "description": "Owners and admins only, and only the kinds of item the key can read; affected_count counts them all.",
+                  "items": {
+                    "properties": {
+                      "api_key_id": {
+                        "description": "For an app: the ID of its live access key; DELETE /v1/api-keys/{id} with it disconnects the app. null once the app is gone.",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "detail": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "id": {
+                        "description": "A user ID for a member, an API key, domain or webhook ID, or the grant of a connected app.",
+                        "type": "string"
+                      },
+                      "label": {
+                        "description": "The member's email, key name, app name, domain, or the host of a webhook URL. Never a key value, secret or full webhook URL.",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "member_email": {
+                        "description": "For an app: the member who connected it.",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "type": {
+                        "enum": [
+                          "member",
+                          "api_key",
+                          "app",
+                          "domain",
+                          "webhook"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "id",
+                      "label",
+                      "detail"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "affected_count": {
+                  "type": "integer"
+                },
+                "fix_hint": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "id": {
+                  "example": "team_mfa_required",
+                  "type": "string"
+                },
+                "severity": {
+                  "enum": [
+                    "high",
+                    "medium",
+                    "low"
+                  ],
+                  "type": "string"
+                },
+                "status": {
+                  "description": "unknown: SMTPfast has no data to decide; summary says why.",
+                  "enum": [
+                    "pass",
+                    "warn",
+                    "fail",
+                    "unknown"
+                  ],
+                  "type": "string"
+                },
+                "summary": {
+                  "description": "What the check found, in counts. Never names a member.",
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "weight": {
+                  "description": "15 for high, 10 for medium, 5 for low.",
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "severity",
+                "weight",
+                "status",
+                "summary",
+                "fix_hint",
+                "affected_count"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "details_visible": {
+            "description": "true when the checks carry affected lists: the caller is an owner or admin.",
+            "type": "boolean"
+          },
+          "next_run_at": {
+            "description": "When the scheduled run takes the team again: a week after ran_at, a day after on Scale plans, an hour after a failed run.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "object": {
+            "enum": [
+              "security_checks"
+            ],
+            "type": "string"
+          },
+          "ran_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "score": {
+            "description": "Out of 100: the share of the weight of the checks that could run that the team earned. pass earns a check's whole weight, warn half, fail none; unknown checks are left out. null when no check could run.",
+            "maximum": 100,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "status": {
+            "description": "failed: the last run could not finish; checks is empty and the run is tried again within the hour.",
+            "enum": [
+              "complete",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "team_id": {
+            "description": "The team the checks are for: the caller's team.",
+            "type": "string"
+          },
+          "trigger": {
+            "enum": [
+              "first_view",
+              "manual",
+              "scheduled"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "team_id",
+          "status",
+          "score",
+          "ran_at",
+          "trigger",
+          "next_run_at",
+          "details_visible",
+          "checks"
+        ],
+        "type": "object",
+        "x-unlaunched": true
+      },
       "Segment": {
         "allOf": [
           {
@@ -8923,6 +9509,268 @@
                 "type": "string"
               }
             },
+            "type": "object"
+          }
+        ]
+      },
+      "SegmentCondition": {
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "A contact property compared to a value, as in automation conditions.",
+            "properties": {
+              "field": {
+                "description": "contact.<property>, or contact.email, contact.first_name, contact.last_name.",
+                "example": "contact.plan",
+                "type": "string"
+              },
+              "operator": {
+                "enum": [
+                  "eq",
+                  "neq",
+                  "gt",
+                  "gte",
+                  "lt",
+                  "lte",
+                  "contains",
+                  "starts_with",
+                  "ends_with",
+                  "exists",
+                  "not_exists",
+                  "is_empty"
+                ],
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "rule"
+                ],
+                "type": "string"
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  }
+                ],
+                "description": "Not used by exists, not_exists and is_empty. A number for gt, gte, lt and lte."
+              }
+            },
+            "required": [
+              "type",
+              "field",
+              "operator"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A date property. A value that is not a date never matches.",
+            "properties": {
+              "field": {
+                "example": "contact.renewal_date",
+                "type": "string"
+              },
+              "operator": {
+                "enum": [
+                  "before",
+                  "after",
+                  "on",
+                  "within_last_days",
+                  "within_next_days"
+                ],
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "date"
+                ],
+                "type": "string"
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "format": "date",
+                    "type": "string"
+                  },
+                  {
+                    "maximum": 365,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                ],
+                "description": "A date (YYYY-MM-DD) for before, after and on; a number of days for within_last_days and within_next_days."
+              }
+            },
+            "required": [
+              "type",
+              "field",
+              "operator",
+              "value"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "When the contact was added.",
+            "properties": {
+              "operator": {
+                "enum": [
+                  "before",
+                  "after",
+                  "within_days"
+                ],
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "created"
+                ],
+                "type": "string"
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "format": "date",
+                    "type": "string"
+                  },
+                  {
+                    "maximum": 365,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                ],
+                "description": "A date for before and after; a number of days for within_days."
+              }
+            },
+            "required": [
+              "type",
+              "operator",
+              "value"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Whether marketing email reaches the contact.",
+            "properties": {
+              "state": {
+                "enum": [
+                  "subscribed",
+                  "unsubscribed",
+                  "suppressed"
+                ],
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "subscription"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Subscribed to one of the team's topics, its default included.",
+            "properties": {
+              "negate": {
+                "description": "true: contacts who do not meet the condition.",
+                "type": "boolean"
+              },
+              "topic_id": {
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "subscribed_to_topic"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "topic_id"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Broadcast and automation email the contact was sent, opened, clicked, bounced or complained about.",
+            "properties": {
+              "activity": {
+                "enum": [
+                  "sent",
+                  "opened",
+                  "clicked",
+                  "bounced",
+                  "complained"
+                ],
+                "type": "string"
+              },
+              "negate": {
+                "description": "true: contacts who do not meet the condition.",
+                "type": "boolean"
+              },
+              "type": {
+                "enum": [
+                  "email_activity"
+                ],
+                "type": "string"
+              },
+              "within_days": {
+                "maximum": 365,
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "type",
+              "activity",
+              "within_days"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "An event tracked for the contact; events are kept 30 days.",
+            "properties": {
+              "event_name": {
+                "example": "signed_up",
+                "type": "string"
+              },
+              "negate": {
+                "description": "true: contacts who do not meet the condition.",
+                "type": "boolean"
+              },
+              "type": {
+                "enum": [
+                  "event"
+                ],
+                "type": "string"
+              },
+              "within_days": {
+                "maximum": 30,
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "type",
+              "event_name",
+              "within_days"
+            ],
             "type": "object"
           }
         ]
@@ -8993,6 +9841,12 @@
             },
             "type": "array"
           },
+          "dynamic_segment_limit": {
+            "description": "How many of the segments can be dynamic on the plan.",
+            "example": 5,
+            "type": "integer",
+            "x-unlaunched": true
+          },
           "has_more": {
             "description": "Always false: every segment is in one page",
             "example": false,
@@ -9025,6 +9879,124 @@
         ],
         "type": "object"
       },
+      "SegmentPreview": {
+        "properties": {
+          "count": {
+            "description": "Contacts the rules match now.",
+            "example": 128,
+            "type": "integer"
+          },
+          "object": {
+            "example": "segment_preview",
+            "type": "string"
+          },
+          "samples": {
+            "description": "Up to 10 of them, newest first.",
+            "items": {
+              "properties": {
+                "email": {
+                  "example": "ana@yourcustomer.com",
+                  "format": "email",
+                  "type": "string"
+                },
+                "first_name": {
+                  "example": "Ana",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "id": {
+                  "example": "clx_contact123",
+                  "type": "string"
+                },
+                "last_name": {
+                  "example": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "matched_conditions": {
+                  "description": "With explain: one entry per condition, in order, true when the contact meets that condition on its own.",
+                  "example": [
+                    true
+                  ],
+                  "items": {
+                    "type": "boolean"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "id",
+                "email",
+                "first_name",
+                "last_name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "object",
+          "count",
+          "samples"
+        ],
+        "type": "object"
+      },
+      "SegmentPreviewRequest": {
+        "properties": {
+          "explain": {
+            "default": false,
+            "description": "Add matched_conditions to each sample.",
+            "type": "boolean"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/SegmentRules"
+          }
+        },
+        "required": [
+          "rules"
+        ],
+        "type": "object"
+      },
+      "SegmentRules": {
+        "additionalProperties": false,
+        "description": "Who is in a dynamic segment: contacts who meet all (or any) of 1 to 10 conditions. Conditions do not nest.",
+        "properties": {
+          "conditions": {
+            "example": [
+              {
+                "field": "contact.plan",
+                "operator": "eq",
+                "type": "rule",
+                "value": "annual"
+              }
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SegmentCondition"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "type": "array"
+          },
+          "match": {
+            "enum": [
+              "all",
+              "any"
+            ],
+            "example": "all",
+            "type": "string"
+          }
+        },
+        "required": [
+          "match",
+          "conditions"
+        ],
+        "type": "object"
+      },
       "SegmentSummary": {
         "properties": {
           "color": {
@@ -9033,6 +10005,16 @@
               "string",
               "null"
             ]
+          },
+          "computed_at": {
+            "description": "When a dynamic segment's members were last counted. Members are counted again every 15 minutes, so time-window conditions can be up to 15 minutes behind.",
+            "example": null,
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ],
+            "x-unlaunched": true
           },
           "contact_count": {
             "example": 42,
@@ -9050,13 +10032,65 @@
               "null"
             ]
           },
+          "error": {
+            "description": "Why the last count failed, when status is error.",
+            "example": null,
+            "type": [
+              "string",
+              "null"
+            ],
+            "x-unlaunched": true
+          },
           "id": {
             "example": "clx_segment123",
             "type": "string"
           },
+          "member_count": {
+            "description": "Contacts in the segment at its last count. null until a dynamic segment's first count ends.",
+            "example": 42,
+            "type": [
+              "integer",
+              "null"
+            ],
+            "x-unlaunched": true
+          },
           "name": {
             "example": "Customers",
             "type": "string"
+          },
+          "rules": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SegmentRules"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The rules of a dynamic segment; null for a manual one.",
+            "example": null,
+            "x-unlaunched": true
+          },
+          "status": {
+            "description": "building: the members are being counted. ready: they match the rules as of computed_at. error: the last count failed and the members stay as they were; see error. A manual segment is always ready.",
+            "enum": [
+              "building",
+              "ready",
+              "error"
+            ],
+            "example": "ready",
+            "type": "string",
+            "x-unlaunched": true
+          },
+          "type": {
+            "description": "manual: you add and remove contacts. dynamic: rules decide who is in it.",
+            "enum": [
+              "manual",
+              "dynamic"
+            ],
+            "example": "manual",
+            "type": "string",
+            "x-unlaunched": true
           },
           "updated_at": {
             "example": "2026-03-02T10:30:00.000Z",
@@ -10113,6 +11147,18 @@
               "null"
             ]
           },
+          "design": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EmailDesign"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Not in Resend. The visual email html and text were rendered from, or null. Present only while the visual editor is enabled for the team.",
+            "example": null
+          },
           "from": {
             "example": "Acme <orders@yourapp.com>",
             "type": [
@@ -10216,6 +11262,31 @@
       },
       "TemplateDeleted": {
         "properties": {
+          "automations": {
+            "description": "Not in Resend. The automations the warning (or a 409 used_by_automation) is about.",
+            "example": [
+              {
+                "id": "auto_123",
+                "name": "Order receipts",
+                "status": "paused"
+              }
+            ],
+            "items": {
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
           "deleted": {
             "example": true,
             "type": "boolean"
@@ -10227,6 +11298,11 @@
           "object": {
             "example": "template",
             "type": "string"
+          },
+          "warning": {
+            "description": "Not in Resend. Set when paused or draft automations still name the template: their email step will not send until it names another one.",
+            "example": "A paused or draft automation uses this template (\"Order receipts\"). Its email step will not send until you choose another template.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -10237,6 +11313,25 @@
           "error": {
             "example": "Template not found",
             "type": "string"
+          },
+          "errors": {
+            "description": "Not in Resend. Every problem found in a design, when the design was refused.",
+            "items": {
+              "properties": {
+                "blockId": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "path": {
+                  "example": "blocks[2].href",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
           },
           "message": {
             "example": "Template not found",
@@ -10754,6 +11849,20 @@
           "name": {
             "example": "Customers",
             "type": "string"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/SegmentRules",
+            "description": "Dynamic segments only. New rules recount the members in the background; that count starts no automations.",
+            "x-unlaunched": true
+          },
+          "type": {
+            "description": "Only the segment's own type; a segment's type cannot change.",
+            "enum": [
+              "manual",
+              "dynamic"
+            ],
+            "type": "string",
+            "x-unlaunched": true
           }
         },
         "type": "object"
@@ -10946,6 +12055,17 @@
               "string",
               "null"
             ]
+          },
+          "design": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EmailDesign"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Not in Resend. A visual email as blocks. SMTPfast renders html and text from it on every save, so it cannot be sent with html, markdown or text (400). null turns it back into a plain HTML body. Refused with 400 while the visual editor is not enabled for the team."
           },
           "expected_updated_at": {
             "description": "Not in Resend. The updated_at you loaded. If the template changed since, the update is refused with 409 revision_conflict instead of overwriting the newer version.",
@@ -33920,9 +35040,223 @@
         "x-sdk-method": "get"
       }
     },
+    "/v1/security-checks": {
+      "get": {
+        "description": "The team's latest security checks and score: two-step login, owners and admins, API key scopes and use, connected apps, members' sign-ins, sending domains, their DMARC policy, SDK and CLI versions, and webhooks. They run every week, or every day on Scale plans; the first call for a team runs them. The checks only read. Every member sees the score, statuses, summaries and counts. Affected items are listed only for an owner or admin (for a key, the member who created it), and a key sees only the kinds it can read elsewhere: members with team:manage (never granted to connected apps), API keys and connected apps with apikey:manage, domains with domain:read, webhooks with webhook:read. A key with inbox, recipient or send limits sees none. Security checks are rolling out; a team without them gets 404. Requires the team:read scope.",
+        "operationId": "getSecurityChecks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "checks": [
+                    {
+                      "affected": [
+                        {
+                          "detail": "member",
+                          "id": "clx0user0000",
+                          "label": "sam@example.com",
+                          "type": "member"
+                        }
+                      ],
+                      "affected_count": 1,
+                      "fix_hint": "Ask them to turn it on in Settings > Security, or require it for the team in Settings > Team.",
+                      "id": "member_mfa",
+                      "severity": "high",
+                      "status": "warn",
+                      "summary": "1 member without two-step login.",
+                      "title": "Members use two-step login",
+                      "weight": 15
+                    }
+                  ],
+                  "details_visible": true,
+                  "next_run_at": "2026-12-29T09:00:00.000Z",
+                  "object": "security_checks",
+                  "ran_at": "2026-12-22T09:00:00.000Z",
+                  "score": 78,
+                  "status": "complete",
+                  "team_id": "clx0team0000",
+                  "trigger": "scheduled"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityChecks"
+                }
+              }
+            },
+            "description": "The latest checks"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified or insufficient permissions"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period indicated in the Retry-After header"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Get security checks",
+        "tags": [
+          "Team"
+        ],
+        "x-sdk-group": [
+          "securityChecks"
+        ],
+        "x-sdk-method": "get",
+        "x-unlaunched": true
+      }
+    },
+    "/v1/security-checks/run": {
+      "post": {
+        "description": "Run the checks now and return the result. The checks only read; nothing is changed. At most 10 runs an hour and 50 a day per team (429 with Retry-After). 500 with code run_failed when the run cannot finish; that run is not counted. Every member sees the score, statuses, summaries and counts. Affected items are listed only for an owner or admin (for a key, the member who created it), and a key sees only the kinds it can read elsewhere: members with team:manage (never granted to connected apps), API keys and connected apps with apikey:manage, domains with domain:read, webhooks with webhook:read. A key with inbox, recipient or send limits sees none. Security checks are rolling out; a team without them gets 404. Requires the team:read scope.",
+        "operationId": "runSecurityChecks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "checks": [
+                    {
+                      "affected": [
+                        {
+                          "detail": "member",
+                          "id": "clx0user0000",
+                          "label": "sam@example.com",
+                          "type": "member"
+                        }
+                      ],
+                      "affected_count": 1,
+                      "fix_hint": "Ask them to turn it on in Settings > Security, or require it for the team in Settings > Team.",
+                      "id": "member_mfa",
+                      "severity": "high",
+                      "status": "warn",
+                      "summary": "1 member without two-step login.",
+                      "title": "Members use two-step login",
+                      "weight": 15
+                    }
+                  ],
+                  "details_visible": true,
+                  "next_run_at": "2026-12-29T09:00:00.000Z",
+                  "object": "security_checks",
+                  "ran_at": "2026-12-22T09:00:00.000Z",
+                  "score": 78,
+                  "status": "complete",
+                  "team_id": "clx0team0000",
+                  "trigger": "scheduled"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityChecks"
+                }
+              }
+            },
+            "description": "The new checks"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified or insufficient permissions"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period indicated in the Retry-After header"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Run security checks",
+        "tags": [
+          "Team"
+        ],
+        "x-sdk-group": [
+          "securityChecks"
+        ],
+        "x-sdk-method": "run",
+        "x-unlaunched": true
+      }
+    },
     "/v1/segments": {
       "get": {
-        "description": "Return manual contact segments for the current team.",
+        "description": "Return the contact segments of the current team. With dynamic segments on, each says its type, rules and count status.",
         "operationId": "listSegments",
         "responses": {
           "200": {
@@ -33986,7 +35320,7 @@
         "x-sdk-method": "list"
       },
       "post": {
-        "description": "Create a manual segment for organizing contacts and targeting broadcasts.",
+        "description": "Create a manual segment for organizing contacts and targeting broadcasts. A dynamic segment takes type dynamic and rules instead, and its members are counted in the background; over the plan's dynamic segment limit it is 402.",
         "operationId": "createSegment",
         "requestBody": {
           "content": {
@@ -34088,6 +35422,113 @@
           "segments"
         ],
         "x-sdk-method": "create"
+      }
+    },
+    "/v1/segments/preview": {
+      "post": {
+        "description": "Count the contacts that unsaved rules match now and return the newest 10 of them, without saving anything. With explain, each sample shows which conditions it meets on its own. At most 30 previews a minute per team (429 with Retry-After). A preview that takes longer than 5 seconds is refused with 422 and code preview_timeout. Dynamic segments are rolling out; a team without them gets 404. Needs the contact:read scope.",
+        "operationId": "previewSegment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SegmentPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SegmentPreview"
+                }
+              }
+            },
+            "description": "The count and samples"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad request - check your payload"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified or insufficient permissions"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The request is well formed but cannot be carried out in the current state, for example an unpublished template"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period indicated in the Retry-After header"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Preview segment rules",
+        "tags": [
+          "Contacts"
+        ],
+        "x-sdk-group": [
+          "segments"
+        ],
+        "x-sdk-method": "preview",
+        "x-unlaunched": true
       }
     },
     "/v1/segments/{id}": {
@@ -34277,7 +35718,7 @@
         "x-sdk-method": "get"
       },
       "patch": {
-        "description": "Change the name, description or color of a segment. Only the fields sent change.",
+        "description": "Change the name, description or color of a segment. Only the fields sent change. New rules of a dynamic segment recount its members in the background.",
         "operationId": "updateSegment",
         "parameters": [
           {
@@ -34499,6 +35940,130 @@
           "contacts"
         ],
         "x-sdk-method": "list"
+      }
+    },
+    "/v1/segments/{id}/refresh": {
+      "post": {
+        "description": "Count a dynamic segment's members again now, in the background, instead of waiting for the next 15-minute refresh. Answers 202 with the segment in status building; read it again for the result. At most once a minute per segment, saves included, and 10 a minute per team (429 with Retry-After). A manual segment answers 409. Dynamic segments are rolling out; a team without them gets 404. Needs the contact:write scope.",
+        "operationId": "refreshSegment",
+        "parameters": [
+          {
+            "description": "The segment ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "color": "#2563eb",
+                  "computed_at": "2026-12-22T08:00:00.000Z",
+                  "contact_count": 128,
+                  "created_at": "2026-12-01T09:00:00.000Z",
+                  "description": null,
+                  "error": null,
+                  "id": "clx_segment456",
+                  "member_count": 128,
+                  "name": "Pro customers",
+                  "object": "segment",
+                  "rules": {
+                    "conditions": [
+                      {
+                        "field": "contact.plan",
+                        "operator": "eq",
+                        "type": "rule",
+                        "value": "annual"
+                      }
+                    ],
+                    "match": "all"
+                  },
+                  "status": "building",
+                  "type": "dynamic",
+                  "updated_at": "2026-12-20T10:30:00.000Z"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Segment"
+                }
+              }
+            },
+            "description": "Refresh started"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified or insufficient permissions"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict - the resource already exists or changed meanwhile"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period indicated in the Retry-After header"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Refresh a dynamic segment",
+        "tags": [
+          "Contacts"
+        ],
+        "x-sdk-group": [
+          "segments"
+        ],
+        "x-sdk-method": "refresh",
+        "x-unlaunched": true
       }
     },
     "/v1/suppressions": {
@@ -36150,7 +37715,7 @@
     },
     "/v1/templates/{id}": {
       "delete": {
-        "description": "Delete a template by id or alias. Emails already sent with it are not affected. Requires the email:send scope.",
+        "description": "Delete a template by id or alias. Emails already sent with it are not affected. A template that an active automation sends is refused with 409 used_by_automation, listing the automations; for paused or draft automations it is deleted with a warning. A key with inbox, recipient or send limits gets 403 key_restricted for a template that active or paused automations send. Requires the email:send scope.",
         "operationId": "deleteTemplate",
         "parameters": [
           {
@@ -36203,6 +37768,16 @@
               }
             },
             "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Conflict - the resource already exists or changed meanwhile"
           },
           "429": {
             "content": {
@@ -36320,7 +37895,7 @@
         "x-sdk-method": "get"
       },
       "patch": {
-        "description": "Change the draft. Only the fields you send change. Sends keep using the published version until you publish again. Pass expected_updated_at to refuse the change if someone else edited the template since you loaded it. Requires the email:send scope.",
+        "description": "Change the draft. Only the fields you send change. Sends keep using the published version until you publish again. Pass expected_updated_at to refuse the change if someone else edited the template since you loaded it. A key with inbox, recipient or send limits gets 403 key_restricted for a template that active or paused automations send. Requires the email:send scope.",
         "operationId": "updateTemplate",
         "parameters": [
           {
@@ -36541,7 +38116,7 @@
     },
     "/v1/templates/{id}/publish": {
       "post": {
-        "description": "Publish the current draft. From then on, sends that name this template render this version; later edits change only the draft until the next publish. Pass the updated_at you loaded as expected_updated_at to publish only that version: if the template changed since, it answers 409 revision_conflict. Requires the email:send scope.",
+        "description": "Publish the current draft. From then on, sends that name this template render this version; later edits change only the draft until the next publish. Pass the updated_at you loaded as expected_updated_at to publish only that version: if the template changed since, it answers 409 revision_conflict. A key with inbox, recipient or send limits gets 403 key_restricted for a template that active or paused automations send. Requires the email:send scope.",
         "operationId": "publishTemplate",
         "parameters": [
           {
