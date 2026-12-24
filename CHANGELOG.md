@@ -2,6 +2,30 @@
 
 All notable changes to the smtpfast CLI. The spec sync workflow adds an entry for each release it publishes.
 
+## [0.32.0] - 2026-12-24
+
+Updated from the live API spec.
+
+### New commands
+
+- `smtpfast automations duplicate` (POST /v1/automations/{id}/duplicate): Duplicate an automation
+- `smtpfast template-folders create` (POST /v1/template-folders): Create a template folder
+- `smtpfast template-folders delete` (DELETE /v1/template-folders/{id}): Remove a template folder
+- `smtpfast template-folders get` (GET /v1/template-folders/{id}): Get a template folder
+- `smtpfast template-folders list` (GET /v1/template-folders): List template folders
+- `smtpfast template-folders update` (PATCH /v1/template-folders/{id}): Rename a template folder
+
+### Changed commands
+
+- `smtpfast api-keys create`: new flags --domain-id
+- `smtpfast api-keys update`: new flags --domain-id
+- `smtpfast broadcasts update`: new flags --expected-updated-at
+- `smtpfast domains add`: new flags --custom-return-path
+- `smtpfast emails list`: new flags --subject
+- `smtpfast templates create`: new flags --folder-id
+- `smtpfast templates list`: new flags --folder-id
+- `smtpfast templates update`: new flags --folder-id
+
 ## [0.31.0] - 2026-12-23
 
 Updated from the live API spec.

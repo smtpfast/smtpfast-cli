@@ -2,8 +2,8 @@
   "manifestVersion": 1,
   "specTitle": "SMTPfast API",
   "specVersion": "1.0.0",
-  "specHash": "def4a8a172c8231eab265ca9905c47125f7862e18dd0aeb547aed966bc4e8c7a",
-  "operationCount": 208,
+  "specHash": "4001fe2bcfc438b393f9b2041f7acee4cded0c01654c230f69925eb34658ced7",
+  "operationCount": 214,
   "groups": [
     {
       "name": "account",
@@ -104,6 +104,10 @@
     {
       "name": "team",
       "description": "Members and invitations"
+    },
+    {
+      "name": "template-folders",
+      "description": "Reusable emails with variables, Resend-compatible: draft, publish, then send by id or alias"
     },
     {
       "name": "templates",
@@ -641,7 +645,7 @@
       "group": "api-keys",
       "command": "create",
       "summary": "Create API key",
-      "description": "Generate a new API key. The full key value is returned only once in the response. Store it securely. Requires the apikey:manage scope when called with an API key. Called with an API key, the request may only reach keys with no more access than that key: a new or edited key gets only scopes the calling key has, never apikey:manage, and limits (inbox_ids, send limits, allowed_recipients) at least as tight as the calling key's; a key with scopes the calling key lacks, with fewer limits, or made by a member with a higher role than the calling key's creator, cannot be edited or revoked. The dashboard is not limited this way. Without scopes the new key gets the default set, so a calling key that lacks any of those must name the scopes.",
+      "description": "Generate a new API key. The full key value is returned only once in the response. Store it securely. Requires the apikey:manage scope when called with an API key. Called with an API key, the request may only reach keys with no more access than that key: a new or edited key gets only scopes the calling key has, never apikey:manage, and limits (inbox_ids, send limits, allowed_recipients, domain_id) at least as tight as the calling key's; a key with scopes the calling key lacks, with fewer limits, or made by a member with a higher role than the calling key's creator, cannot be edited or revoked. The dashboard is not limited this way. Without scopes the new key gets the default set, so a calling key that lacks any of those must name the scopes.",
       "tags": [
         "API Keys"
       ],
@@ -662,6 +666,15 @@
             "items": "string",
             "description": "Exact addresses and @domain entries the key may send to (To, Cc and Bcc); @domain does not cover subdomains. null: anyone.",
             "example": "ops@example.com,@customer.example",
+            "nullable": true
+          },
+          {
+            "name": "domain_id",
+            "flag": "domain-id",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "The one domain the key may send from (its id). null: any verified domain of the team.",
             "nullable": true
           },
           {
@@ -759,7 +772,7 @@
       "group": "api-keys",
       "command": "revoke",
       "summary": "Revoke API key",
-      "description": "Permanently revoke an API key. Any requests using this key will be rejected immediately. Requires the apikey:manage scope when called with an API key. Called with an API key, the request may only reach keys with no more access than that key: a new or edited key gets only scopes the calling key has, never apikey:manage, and limits (inbox_ids, send limits, allowed_recipients) at least as tight as the calling key's; a key with scopes the calling key lacks, with fewer limits, or made by a member with a higher role than the calling key's creator, cannot be edited or revoked. The dashboard is not limited this way.",
+      "description": "Permanently revoke an API key. Any requests using this key will be rejected immediately. Requires the apikey:manage scope when called with an API key. Called with an API key, the request may only reach keys with no more access than that key: a new or edited key gets only scopes the calling key has, never apikey:manage, and limits (inbox_ids, send limits, allowed_recipients, domain_id) at least as tight as the calling key's; a key with scopes the calling key lacks, with fewer limits, or made by a member with a higher role than the calling key's creator, cannot be edited or revoked. The dashboard is not limited this way.",
       "tags": [
         "API Keys"
       ],
@@ -784,7 +797,7 @@
       "group": "api-keys",
       "command": "update",
       "summary": "Update API key",
-      "description": "Rename a key, change its scopes, set the category of its unlabelled SMTP mail (smtp_category), turn MCP confirmations on or off (mcp_confirmations), or change its limits (inbox_ids, send_limit_per_hour, send_limit_per_day, allowed_recipients; null clears one). The secret is unchanged; changes apply on the key's next request. For a connected app only mcp_confirmations and the limits can change, and the limits apply to the whole connection. Requires the apikey:manage scope when called with an API key. Called with an API key, the request may only reach keys with no more access than that key: a new or edited key gets only scopes the calling key has, never apikey:manage, and limits (inbox_ids, send limits, allowed_recipients) at least as tight as the calling key's; a key with scopes the calling key lacks, with fewer limits, or made by a member with a higher role than the calling key's creator, cannot be edited or revoked. The dashboard is not limited this way.",
+      "description": "Rename a key, change its scopes, set the category of its unlabelled SMTP mail (smtp_category), turn MCP confirmations on or off (mcp_confirmations), or change its limits (inbox_ids, send_limit_per_hour, send_limit_per_day, allowed_recipients, domain_id; null clears one). The secret is unchanged; changes apply on the key's next request. For a connected app only mcp_confirmations and the limits can change, and the limits apply to the whole connection. Requires the apikey:manage scope when called with an API key. Called with an API key, the request may only reach keys with no more access than that key: a new or edited key gets only scopes the calling key has, never apikey:manage, and limits (inbox_ids, send limits, allowed_recipients, domain_id) at least as tight as the calling key's; a key with scopes the calling key lacks, with fewer limits, or made by a member with a higher role than the calling key's creator, cannot be edited or revoked. The dashboard is not limited this way.",
       "tags": [
         "API Keys"
       ],
@@ -813,6 +826,15 @@
             "required": false,
             "items": "string",
             "description": "Addresses and @domain entries the key may send to. null: anyone.",
+            "nullable": true
+          },
+          {
+            "name": "domain_id",
+            "flag": "domain-id",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "Resend's domain_id: the id of one of the team's domains. The key sends only from addresses at exactly that domain (other From domains get 403 key_restricted). It is a sending key: routes needing form:write or contact:write, broadcasts and automations are refused to it. null: any verified domain.",
             "nullable": true
           },
           {
@@ -889,7 +911,7 @@
       "group": "automations",
       "command": "activate",
       "summary": "Activate an automation",
-      "description": "Start a published automation: from now on it emails real people. The team must be able to send, every sender domain must be verified, and the plan must allow another active automation (402 when it does not). Activating a paused automation resumes it. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+      "description": "Start a published automation: from now on it emails real people. The team must be able to send, every sender domain must be verified, and the plan must allow another active automation (402 when it does not). Activating a paused automation resumes it. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
       "tags": [
         "Automations"
       ],
@@ -914,7 +936,7 @@
       "group": "automations",
       "command": "archive",
       "summary": "Archive an automation",
-      "description": "End a paused automation for good: every live run exits, and the automation and its numbers become read-only. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+      "description": "End a paused automation for good: every live run exits, and the automation and its numbers become read-only. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
       "tags": [
         "Automations"
       ],
@@ -939,7 +961,7 @@
       "group": "automations",
       "command": "cancel-run",
       "summary": "Cancel an automation run",
-      "description": "End a live run; it exits with the reason manual. Cancelling an exited run changes nothing; a completed or failed run answers 422. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+      "description": "End a live run; it exits with the reason manual. Cancelling an exited run changes nothing; a completed or failed run answers 422. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
       "tags": [
         "Automations"
       ],
@@ -972,7 +994,7 @@
       "group": "automations",
       "command": "create",
       "summary": "Create an automation",
-      "description": "Create a draft. Without steps it starts with a manual trigger. The definition is checked for shape and limits (at most 25 steps, a tree, conditions nested 3 deep, waits up to 90 days each and 365 in total); content, senders and references are checked when it is published. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+      "description": "Create a draft. Without steps it starts with a manual trigger. The definition is checked for shape and limits (at most 25 steps, a tree, conditions nested 3 deep, waits up to 90 days each and 365 in total); content, senders and references are checked when it is published. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
       "tags": [
         "Automations"
       ],
@@ -1035,7 +1057,7 @@
       "group": "automations",
       "command": "delete",
       "summary": "Delete an automation",
-      "description": "Delete a draft that never ran, or an archived automation, with its runs. Others answer 409: pause and archive them first. Sent emails stay in the log. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+      "description": "Delete a draft that never ran, or an archived automation, with its runs. Others answer 409: pause and archive them first. Sent emails stay in the log. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
       "tags": [
         "Automations"
       ],
@@ -1052,6 +1074,45 @@
       "queryParams": [],
       "headerParams": [],
       "body": null
+    },
+    {
+      "operationId": "duplicateAutomation",
+      "method": "POST",
+      "path": "/v1/automations/{id}/duplicate",
+      "group": "automations",
+      "command": "duplicate",
+      "summary": "Duplicate an automation",
+      "description": "Copy an automation, in any state, into a new draft with the same steps, connections, settings and description. The copy is never published or active: publish and activate it when it is ready. Runs, versions and numbers stay with the original. Pass `name` to name the copy, otherwise it is the original's with \"(copy)\" appended. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
+      "tags": [
+        "Automations"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The automation id"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": {
+        "required": false,
+        "contentType": "application/json",
+        "type": "object",
+        "fields": [
+          {
+            "name": "name",
+            "flag": "name",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "The copy's name"
+          }
+        ]
+      }
     },
     {
       "operationId": "getAutomation",
@@ -1209,7 +1270,7 @@
       "group": "automations",
       "command": "pause",
       "summary": "Pause an automation",
-      "description": "Stop an active automation. Runs stay where they are, and contacts who would enter in the next 24 hours wait for a resume. Pausing a paused automation changes nothing. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+      "description": "Stop an active automation. Runs stay where they are, and contacts who would enter in the next 24 hours wait for a resume. Pausing a paused automation changes nothing. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
       "tags": [
         "Automations"
       ],
@@ -1234,7 +1295,7 @@
       "group": "automations",
       "command": "publish",
       "summary": "Publish an automation",
-      "description": "Check the draft in full and save it as a new version: every email needs a subject, a body with {{unsubscribe_url}} and a sender; segments, topics and forms must be the team's; each email is rendered and passes the same content checks as any send. An active automation's new runs use the new version; runs already in progress keep theirs. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+      "description": "Check the draft in full and save it as a new version: every email needs a subject, a body with {{unsubscribe_url}} and a sender; segments, topics and forms must be the team's; each email is rendered and passes the same content checks as any send. An active automation's new runs use the new version; runs already in progress keep theirs. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
       "tags": [
         "Automations"
       ],
@@ -1259,7 +1320,7 @@
       "group": "automations",
       "command": "resume",
       "summary": "Resume an automation",
-      "description": "Start a paused automation again, with the same checks as activate. Emails a run reaches later than the step's max_late_hours are skipped. A pause for a suspension is lifted by support only. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+      "description": "Start a paused automation again, with the same checks as activate. Emails a run reaches later than the step's max_late_hours are skipped. A pause for a suspension is lifted by support only. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
       "tags": [
         "Automations"
       ],
@@ -1347,7 +1408,7 @@
       "group": "automations",
       "command": "send-step-test",
       "summary": "Send a test of an automation email step",
-      "description": "One copy of an email step of the draft, as it is now, to a team member's own address, with the same checks as a broadcast test (verified sender, unsubscribe link, content). Merge tags use a sample contact. The API and dashboard share a limit of 20 step tests per team per hour. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+      "description": "One copy of an email step of the draft, as it is now, to a team member's own address, with the same checks as a broadcast test (verified sender, unsubscribe link, content). Merge tags use a sample contact. The API and dashboard share a limit of 20 step tests per team per hour. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
       "tags": [
         "Automations"
       ],
@@ -1395,7 +1456,7 @@
       "group": "automations",
       "command": "start-run",
       "summary": "Start an automation run",
-      "description": "Put one existing contact into an active automation, whatever its trigger. If supplied together, contact_id and email must name the same contact. The entry filter, consent, the re-entry rule and the hourly entry cap apply. test: true runs it with every wait cut to one minute, for a team member's own address only. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+      "description": "Put one existing contact into an active automation, whatever its trigger. If supplied together, contact_id and email must name the same contact. The entry filter, consent, the re-entry rule and the hourly entry cap apply. test: true runs it with every wait cut to one minute, for a team member's own address only. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
       "tags": [
         "Automations"
       ],
@@ -1450,7 +1511,7 @@
       "group": "automations",
       "command": "update",
       "summary": "Update an automation",
-      "description": "Change the name, the description or the draft. Send steps and connections together. A live automation runs its published version until the draft is published. Refused for an archived automation. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+      "description": "Change the name, the description or the draft. Send steps and connections together. A live automation runs its published version until the draft is published. Refused for an archived automation. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
       "tags": [
         "Automations"
       ],
@@ -2191,7 +2252,8 @@
             "flag": "scheduled-at",
             "in": "body",
             "type": "string",
-            "required": false
+            "required": false,
+            "description": "Send later, up to 30 days ahead: ISO 8601 or plain English such as \"in 2 hours\" or \"tomorrow at 9am Europe/Sofia\" (UTC unless a zone or offset is given). Unreadable text is a 400."
           },
           {
             "name": "send_over_minutes",
@@ -2276,7 +2338,7 @@
       "group": "broadcasts",
       "command": "update",
       "summary": "Update a draft or scheduled broadcast",
-      "description": "Update broadcast content. Updating a scheduled broadcast cancels the previous schedule and returns it to draft.",
+      "description": "Update broadcast content. Updating a scheduled broadcast cancels the previous schedule and returns it to draft. Pass expected_updated_at to refuse the change if the broadcast changed since you loaded it.",
       "tags": [
         "Broadcasts"
       ],
@@ -2326,6 +2388,14 @@
             "required": false,
             "description": "Not in Resend. A visual email as blocks. SMTPfast renders html and text from it on every save, so it cannot be sent with html, markdown or text (400). null turns it back into a plain HTML body. Refused with 400 while the visual editor is not enabled for the team.",
             "nullable": true
+          },
+          {
+            "name": "expected_updated_at",
+            "flag": "expected-updated-at",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "Not in Resend. The updated_at you loaded. The change is refused with 409 if the broadcast changed since."
           },
           {
             "name": "from",
@@ -3567,6 +3637,16 @@
             "example": "true"
           },
           {
+            "name": "custom_return_path",
+            "flag": "custom-return-path",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "As in Resend: the subdomain used for the Return-Path (MAIL FROM) address, which carries SPF and DMARC alignment and receives bounces. One DNS label of letters, digits and hyphens. Left out: bounce, giving bounce.<domain>. Set when the domain is added and fixed after; the MX and TXT records in dns_records use it. A name already added as a domain is refused with 409 return_path_taken. It may show to recipients, so avoid names such as testing.",
+            "default": "bounce",
+            "example": "send"
+          },
+          {
             "name": "domain",
             "flag": "domain",
             "in": "body",
@@ -4058,6 +4138,14 @@
           "description": "Filter by current status, e.g. delivered, bounced, failed, scheduled."
         },
         {
+          "name": "subject",
+          "flag": "subject",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "Only emails whose subject contains this text, ignoring case."
+        },
+        {
           "name": "to",
           "flag": "to",
           "in": "query",
@@ -4184,7 +4272,7 @@
       "group": "emails",
       "command": "send",
       "summary": "Send an email",
-      "description": "Queue a single email for delivery. The email is validated, queued, and sent asynchronously via the configured sending provider. Recipients on domains reserved for documentation and tests (example.com, example.net, example.org, and anything under .test, .example, .invalid or .localhost) are refused with 400; for test sends use an address at simulator.amazonses.com, such as success@simulator.amazonses.com. A key with limits is refused with 403 when the From is not one of its inboxes (code inbox_not_allowed) or a recipient is not on its allowlist (recipient_not_allowed, with recipients), and with 429 past its own send limit (key_send_limit).",
+      "description": "Queue a single email for delivery. The email is validated, queued, and sent asynchronously via the configured sending provider. Recipients on domains reserved for documentation and tests (example.com, example.net, example.org, and anything under .test, .example, .invalid or .localhost) are refused with 400; for test sends use an address at simulator.amazonses.com, such as success@simulator.amazonses.com. A key with limits is refused with 403 when the From is not one of its inboxes (code inbox_not_allowed) or not at its one sending domain (key_restricted), or a recipient is not on its allowlist (recipient_not_allowed, with recipients), and with 429 past its own send limit (key_send_limit). scheduled_at takes ISO 8601 or plain English such as \"in 2 hours\"; text it cannot read is a 400 with an example, and a scheduled email's response carries the resolved scheduled_at.",
       "tags": [
         "Emails"
       ],
@@ -4280,7 +4368,7 @@
             "in": "body",
             "type": "string",
             "required": false,
-            "description": "Send later, up to 30 days ahead (ISO 8601)",
+            "description": "Send later, up to 30 days ahead. ISO 8601 (2026-08-05T11:52:01Z) or plain English, as at Resend: \"in 2 hours\", \"in 30 minutes\", \"tomorrow at 9am\", \"monday 14:30 Europe/Sofia\". English times are UTC unless an IANA time zone (Europe/Sofia) or an offset (+02:00, UTC-5) follows; a weekday is always after today. Unreadable text, or an English time already past, is a 400 with an example.",
             "example": "2026-04-10T14:00:00Z"
           },
           {
@@ -4456,7 +4544,7 @@
             "in": "body",
             "type": "string",
             "required": true,
-            "description": "New send time in ISO 8601. Must be in the future and within 30 days."
+            "description": "New send time: ISO 8601 or plain English such as \"in 2 hours\" or \"tomorrow at 9am Europe/Sofia\" (UTC unless a zone or offset is given). Must be in the future and within 30 days; unreadable text is a 400."
           }
         ]
       }
@@ -4738,7 +4826,7 @@
       "group": "feedback",
       "command": "submit",
       "summary": "Submit product feedback",
-      "description": "Report unclear or incorrect docs or a tool result that looks like a bug. Requires a full-access API key with every default scope and no inbox, recipient or send limits. Available only for teams with FEEDBACK_API enabled; otherwise 404. Limited to 20 submissions per hour and 100 per day per team across all keys and sources. API keys and common secret patterns are redacted before storage. Also available at /feedback with Bearer authentication.",
+      "description": "Report unclear or incorrect docs or a tool result that looks like a bug. Requires a full-access API key with every default scope and no inbox, recipient, send or domain limits. Available only for teams with FEEDBACK_API enabled; otherwise 404. Limited to 20 submissions per hour and 100 per day per team across all keys and sources. API keys and common secret patterns are redacted before storage. Also available at /feedback with Bearer authentication.",
       "tags": [
         "Feedback"
       ],
@@ -7668,7 +7756,7 @@
       "group": "security-checks",
       "command": "get",
       "summary": "Get security checks",
-      "description": "The team's latest security checks and score: two-step login, owners and admins, API key scopes and use, connected apps, members' sign-ins, sending domains, their DMARC policy, SDK and CLI versions, and webhooks. They run every week, or every day on Scale plans; the first call for a team runs them. The checks only read. Every member sees the score, statuses, summaries and counts. Affected items are listed only for an owner or admin (for a key, the member who created it), and a key sees only the kinds it can read elsewhere: members with team:manage (never granted to connected apps), API keys and connected apps with apikey:manage, domains with domain:read, webhooks with webhook:read. A key with inbox, recipient or send limits sees none. Security checks are rolling out; a team without them gets 404. Requires the team:read scope.",
+      "description": "The team's latest security checks and score: two-step login, owners and admins, API key scopes and use, connected apps, members' sign-ins, sending domains, their DMARC policy, SDK and CLI versions, and webhooks. They run every week, or every day on Scale plans; the first call for a team runs them. The checks only read. Every member sees the score, statuses, summaries and counts. Affected items are listed only for an owner or admin (for a key, the member who created it), and a key sees only the kinds it can read elsewhere: members with team:manage (never granted to connected apps), API keys and connected apps with apikey:manage, domains with domain:read, webhooks with webhook:read. A key with inbox, recipient, send or domain limits sees none. Requires the team:read scope.",
       "tags": [
         "Team"
       ],
@@ -7684,7 +7772,7 @@
       "group": "security-checks",
       "command": "run",
       "summary": "Run security checks",
-      "description": "Run the checks now and return the result. The checks only read; nothing is changed. At most 10 runs an hour and 50 a day per team (429 with Retry-After). 500 with code run_failed when the run cannot finish; that run is not counted. Every member sees the score, statuses, summaries and counts. Affected items are listed only for an owner or admin (for a key, the member who created it), and a key sees only the kinds it can read elsewhere: members with team:manage (never granted to connected apps), API keys and connected apps with apikey:manage, domains with domain:read, webhooks with webhook:read. A key with inbox, recipient or send limits sees none. Security checks are rolling out; a team without them gets 404. Requires the team:read scope.",
+      "description": "Run the checks now and return the result. The checks only read; nothing is changed. At most 10 runs an hour and 50 a day per team (429 with Retry-After). 500 with code run_failed when the run cannot finish; that run is not counted. Every member sees the score, statuses, summaries and counts. Affected items are listed only for an owner or admin (for a key, the member who created it), and a key sees only the kinds it can read elsewhere: members with team:manage (never granted to connected apps), API keys and connected apps with apikey:manage, domains with domain:read, webhooks with webhook:read. A key with inbox, recipient, send or domain limits sees none. Requires the team:read scope.",
       "tags": [
         "Team"
       ],
@@ -7879,7 +7967,7 @@
       "group": "segments",
       "command": "preview",
       "summary": "Preview segment rules",
-      "description": "Count the contacts that unsaved rules match now and return the newest 10 of them, without saving anything. With explain, each sample shows which conditions it meets on its own. At most 30 previews a minute per team (429 with Retry-After). A preview that takes longer than 5 seconds is refused with 422 and code preview_timeout. Dynamic segments are rolling out; a team without them gets 404. Needs the contact:read scope.",
+      "description": "Count the contacts that unsaved rules match now and return the newest 10 of them, without saving anything. With explain, each sample shows which conditions it meets on its own. At most 30 previews a minute per team (429 with Retry-After). A preview that takes longer than 5 seconds is refused with 422 and code preview_timeout. Needs the contact:read scope.",
       "tags": [
         "Contacts"
       ],
@@ -7918,7 +8006,7 @@
       "group": "segments",
       "command": "refresh",
       "summary": "Refresh a dynamic segment",
-      "description": "Count a dynamic segment's members again now, in the background, instead of waiting for the next 15-minute refresh. Answers 202 with the segment in status building; read it again for the result. At most once a minute per segment, saves included, and 10 a minute per team (429 with Retry-After). A manual segment answers 409. Dynamic segments are rolling out; a team without them gets 404. Needs the contact:write scope.",
+      "description": "Count a dynamic segment's members again now, in the background, instead of waiting for the next 15-minute refresh. Answers 202 with the segment in status building; read it again for the result. At most once a minute per segment, saves included, and 10 a minute per team (429 with Retry-After). A manual segment answers 409. Needs the contact:write scope.",
       "tags": [
         "Contacts"
       ],
@@ -8445,6 +8533,143 @@
       }
     },
     {
+      "operationId": "createTemplateFolder",
+      "method": "POST",
+      "path": "/v1/template-folders",
+      "group": "template-folders",
+      "command": "create",
+      "summary": "Create a template folder",
+      "description": "Not in Resend. Create a folder to group templates in, one level deep. Names are unique in the team (409 when taken). Put a template in it with folder_id on create or update. Requires the email:send scope.",
+      "tags": [
+        "Templates"
+      ],
+      "pathParams": [],
+      "queryParams": [],
+      "headerParams": [],
+      "body": {
+        "required": true,
+        "contentType": "application/json",
+        "type": "object",
+        "fields": [
+          {
+            "name": "name",
+            "flag": "name",
+            "in": "body",
+            "type": "string",
+            "required": true,
+            "description": "Unique in the team. Leading and trailing spaces are trimmed.",
+            "example": "Onboarding"
+          }
+        ]
+      }
+    },
+    {
+      "operationId": "deleteTemplateFolder",
+      "method": "DELETE",
+      "path": "/v1/template-folders/{id}",
+      "group": "template-folders",
+      "command": "delete",
+      "summary": "Remove a template folder",
+      "description": "Not in Resend. Remove a folder. Its templates move to no folder; no template is removed. templates_moved says how many moved. Requires the email:send scope.",
+      "tags": [
+        "Templates"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The folder id"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "getTemplateFolder",
+      "method": "GET",
+      "path": "/v1/template-folders/{id}",
+      "group": "template-folders",
+      "command": "get",
+      "summary": "Get a template folder",
+      "description": "Not in Resend. One template folder with its template count. Requires the email:read scope.",
+      "tags": [
+        "Templates"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The folder id"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "listTemplateFolders",
+      "method": "GET",
+      "path": "/v1/template-folders",
+      "group": "template-folders",
+      "command": "list",
+      "summary": "List template folders",
+      "description": "Not in Resend. Every template folder of the team, by name, with how many templates each holds. A team has at most 100 folders, so the list is never paged. Requires the email:read scope.",
+      "tags": [
+        "Templates"
+      ],
+      "pathParams": [],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "updateTemplateFolder",
+      "method": "PATCH",
+      "path": "/v1/template-folders/{id}",
+      "group": "template-folders",
+      "command": "update",
+      "summary": "Rename a template folder",
+      "description": "Not in Resend. Give a folder a new name. Its templates stay in it. Requires the email:send scope.",
+      "tags": [
+        "Templates"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The folder id"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": {
+        "required": true,
+        "contentType": "application/json",
+        "type": "object",
+        "fields": [
+          {
+            "name": "name",
+            "flag": "name",
+            "in": "body",
+            "type": "string",
+            "required": true,
+            "description": "Unique in the team. Leading and trailing spaces are trimmed.",
+            "example": "Onboarding"
+          }
+        ]
+      }
+    },
+    {
       "operationId": "createTemplate",
       "method": "POST",
       "path": "/v1/templates",
@@ -8489,6 +8714,16 @@
             "type": "object",
             "required": false,
             "description": "Not in Resend. A visual email as blocks. SMTPfast renders html and text from it on every save, so it cannot be sent with html, markdown or text (400). null turns it back into a plain HTML body. Refused with 400 while the visual editor is not enabled for the team.",
+            "nullable": true
+          },
+          {
+            "name": "folder_id",
+            "flag": "folder-id",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "Not in Resend. The template folder to put it in (see /v1/template-folders); null takes it out of its folder. An unknown folder answers 404. Changing only the folder does not change updated_at.",
+            "example": "clx_tplfolder123",
             "nullable": true
           },
           {
@@ -8582,7 +8817,7 @@
       "group": "templates",
       "command": "delete",
       "summary": "Delete a template",
-      "description": "Delete a template by id or alias. Emails already sent with it are not affected. A template that an active automation sends is refused with 409 used_by_automation, listing the automations; for paused or draft automations it is deleted with a warning. A key with inbox, recipient or send limits gets 403 key_restricted for a template that active or paused automations send. Requires the email:send scope.",
+      "description": "Delete a template by id or alias. Emails already sent with it are not affected. A template that an active automation sends is refused with 409 used_by_automation, listing the automations; for paused or draft automations it is deleted with a warning. A key with inbox, recipient, send or domain limits gets 403 key_restricted for a template that active or paused automations send. Requires the email:send scope.",
       "tags": [
         "Templates"
       ],
@@ -8680,6 +8915,14 @@
           "description": "Return templates created after this template id (newer). Cannot be used with after."
         },
         {
+          "name": "folder_id",
+          "flag": "folder-id",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "Not in Resend. Only templates in this folder, or none for templates in no folder. An unknown folder answers 404."
+        },
+        {
           "name": "limit",
           "flag": "limit",
           "in": "query",
@@ -8707,7 +8950,7 @@
       "group": "templates",
       "command": "publish",
       "summary": "Publish a template",
-      "description": "Publish the current draft. From then on, sends that name this template render this version; later edits change only the draft until the next publish. Pass the updated_at you loaded as expected_updated_at to publish only that version: if the template changed since, it answers 409 revision_conflict. A key with inbox, recipient or send limits gets 403 key_restricted for a template that active or paused automations send. Requires the email:send scope.",
+      "description": "Publish the current draft. From then on, sends that name this template render this version; later edits change only the draft until the next publish. Pass the updated_at you loaded as expected_updated_at to publish only that version: if the template changed since, it answers 409 revision_conflict. A key with inbox, recipient, send or domain limits gets 403 key_restricted for a template that active or paused automations send. Requires the email:send scope.",
       "tags": [
         "Templates"
       ],
@@ -8746,7 +8989,7 @@
       "group": "templates",
       "command": "update",
       "summary": "Update a template",
-      "description": "Change the draft. Only the fields you send change. Sends keep using the published version until you publish again. Pass expected_updated_at to refuse the change if someone else edited the template since you loaded it. A key with inbox, recipient or send limits gets 403 key_restricted for a template that active or paused automations send. Requires the email:send scope.",
+      "description": "Change the draft. Only the fields you send change. Sends keep using the published version until you publish again. Pass expected_updated_at to refuse the change if someone else edited the template since you loaded it. A key with inbox, recipient, send or domain limits gets 403 key_restricted for a template that active or paused automations send. Requires the email:send scope.",
       "tags": [
         "Templates"
       ],
@@ -8802,6 +9045,16 @@
             "type": "string",
             "required": false,
             "description": "Not in Resend. The updated_at you loaded. If the template changed since, the update is refused with 409 revision_conflict instead of overwriting the newer version."
+          },
+          {
+            "name": "folder_id",
+            "flag": "folder-id",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "Not in Resend. The template folder to put it in (see /v1/template-folders); null takes it out of its folder. An unknown folder answers 404. Changing only the folder does not change updated_at.",
+            "example": "clx_tplfolder123",
+            "nullable": true
           },
           {
             "name": "from",

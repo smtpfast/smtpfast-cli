@@ -8,6 +8,13 @@
             "example": true,
             "type": "boolean"
           },
+          "custom_return_path": {
+            "default": "bounce",
+            "description": "As in Resend: the subdomain used for the Return-Path (MAIL FROM) address, which carries SPF and DMARC alignment and receives bounces. One DNS label of letters, digits and hyphens. Left out: bounce, giving bounce.<domain>. Set when the domain is added and fixed after; the MX and TXT records in dns_records use it. A name already added as a domain is refused with 409 return_path_taken. It may show to recipients, so avoid names such as testing.",
+            "example": "send",
+            "maxLength": 63,
+            "type": "string"
+          },
           "domain": {
             "description": "The domain name to register for sending",
             "example": "yourapp.com",
@@ -611,6 +618,14 @@
               "null"
             ]
           },
+          "domain_id": {
+            "description": "The one domain the key may send from (its id). null: any verified domain of the team.",
+            "example": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "expires_at": {
             "description": "Set for connected-app keys, which rotate.",
             "example": null,
@@ -743,6 +758,14 @@
             "example": "2026-04-05T12:00:00Z",
             "format": "date-time",
             "type": "string"
+          },
+          "domain_id": {
+            "description": "The one domain the key may send from (its id). null: any verified domain of the team.",
+            "example": null,
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "id": {
             "example": "key_abc123",
@@ -1865,6 +1888,11 @@
               "properties": {
                 "id": {
                   "example": "email_abc123",
+                  "type": "string"
+                },
+                "scheduled_at": {
+                  "description": "For a scheduled row: the send time its scheduled_at resolved to, in UTC.",
+                  "format": "date-time",
                   "type": "string"
                 },
                 "status": {
@@ -3813,6 +3841,14 @@
               "null"
             ]
           },
+          "domain_id": {
+            "description": "The one domain the key may send from (its id). null: any verified domain of the team.",
+            "example": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "inbox_ids": {
             "description": "The inboxes the key is limited to: it reads, drafts and sends only for them, and sends only from their addresses. null or left out: every inbox. Called with an API key, any limit left out copies the calling key's own, and a looser one is refused (restriction_not_grantable).",
             "items": {
@@ -4205,8 +4241,7 @@
           },
           "rules": {
             "$ref": "#/components/schemas/SegmentRules",
-            "description": "Required for a dynamic segment. Members are counted in the background: the segment starts with status building.",
-            "x-unlaunched": true
+            "description": "Required for a dynamic segment. Members are counted in the background: the segment starts with status building."
           },
           "type": {
             "default": "manual",
@@ -4215,8 +4250,7 @@
               "manual",
               "dynamic"
             ],
-            "type": "string",
-            "x-unlaunched": true
+            "type": "string"
           }
         },
         "required": [
@@ -4478,6 +4512,14 @@
               }
             ],
             "description": "Not in Resend. A visual email as blocks. SMTPfast renders html and text from it on every save, so it cannot be sent with html, markdown or text (400). null turns it back into a plain HTML body. Refused with 400 while the visual editor is not enabled for the team."
+          },
+          "folder_id": {
+            "description": "Not in Resend. The template folder to put it in (see /v1/template-folders); null takes it out of its folder. An unknown folder answers 404. Changing only the folder does not change updated_at.",
+            "example": "clx_tplfolder123",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "from": {
             "description": "Default sender, e.g. \"Acme <orders@yourapp.com>\". A send can override it.",
@@ -9494,8 +9536,7 @@
           "details_visible",
           "checks"
         ],
-        "type": "object",
-        "x-unlaunched": true
+        "type": "object"
       },
       "Segment": {
         "allOf": [
@@ -9844,8 +9885,7 @@
           "dynamic_segment_limit": {
             "description": "How many of the segments can be dynamic on the plan.",
             "example": 5,
-            "type": "integer",
-            "x-unlaunched": true
+            "type": "integer"
           },
           "has_more": {
             "description": "Always false: every segment is in one page",
@@ -10013,8 +10053,7 @@
             "type": [
               "string",
               "null"
-            ],
-            "x-unlaunched": true
+            ]
           },
           "contact_count": {
             "example": 42,
@@ -10038,8 +10077,7 @@
             "type": [
               "string",
               "null"
-            ],
-            "x-unlaunched": true
+            ]
           },
           "id": {
             "example": "clx_segment123",
@@ -10051,8 +10089,7 @@
             "type": [
               "integer",
               "null"
-            ],
-            "x-unlaunched": true
+            ]
           },
           "name": {
             "example": "Customers",
@@ -10068,8 +10105,7 @@
               }
             ],
             "description": "The rules of a dynamic segment; null for a manual one.",
-            "example": null,
-            "x-unlaunched": true
+            "example": null
           },
           "status": {
             "description": "building: the members are being counted. ready: they match the rules as of computed_at. error: the last count failed and the members stay as they were; see error. A manual segment is always ready.",
@@ -10079,8 +10115,7 @@
               "error"
             ],
             "example": "ready",
-            "type": "string",
-            "x-unlaunched": true
+            "type": "string"
           },
           "type": {
             "description": "manual: you add and remove contacts. dynamic: rules decide who is in it.",
@@ -10089,8 +10124,7 @@
               "dynamic"
             ],
             "example": "manual",
-            "type": "string",
-            "x-unlaunched": true
+            "type": "string"
           },
           "updated_at": {
             "example": "2026-03-02T10:30:00.000Z",
@@ -10222,9 +10256,8 @@
             ]
           },
           "scheduled_at": {
-            "description": "Send later, up to 30 days ahead (ISO 8601)",
+            "description": "Send later, up to 30 days ahead. ISO 8601 (2026-08-05T11:52:01Z) or plain English, as at Resend: \"in 2 hours\", \"in 30 minutes\", \"tomorrow at 9am\", \"monday 14:30 Europe/Sofia\". English times are UTC unless an IANA time zone (Europe/Sofia) or an offset (+02:00, UTC-5) follows; a weekday is always after today. Unreadable text, or an English time already past, is a 400 with an example.",
             "example": "2026-04-10T14:00:00Z",
-            "format": "date-time",
             "type": "string"
           },
           "subject": {
@@ -10345,6 +10378,12 @@
         "properties": {
           "id": {
             "example": "email_abc123",
+            "type": "string"
+          },
+          "scheduled_at": {
+            "description": "Not in Resend's response. Present only for a scheduled email: the send time scheduled_at resolved to, in UTC.",
+            "example": "2026-04-10T14:00:00.000Z",
+            "format": "date-time",
             "type": "string"
           },
           "warnings": {
@@ -11159,6 +11198,14 @@
             "description": "Not in Resend. The visual email html and text were rendered from, or null. Present only while the visual editor is enabled for the team.",
             "example": null
           },
+          "folder_id": {
+            "description": "Not in Resend. The template folder it is in, or null.",
+            "example": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "from": {
             "example": "Acme <orders@yourapp.com>",
             "type": [
@@ -11349,6 +11396,100 @@
         },
         "type": "object"
       },
+      "TemplateFolder": {
+        "description": "Not in Resend. A folder of templates, one level deep.",
+        "properties": {
+          "created_at": {
+            "example": "2026-12-24T09:00:00.000Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "example": "clx_tplfolder123",
+            "type": "string"
+          },
+          "name": {
+            "example": "Onboarding",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "object": {
+            "example": "template_folder",
+            "type": "string"
+          },
+          "template_count": {
+            "example": 4,
+            "type": "integer"
+          },
+          "updated_at": {
+            "example": "2026-12-24T09:00:00.000Z",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TemplateFolderDeleted": {
+        "properties": {
+          "deleted": {
+            "example": true,
+            "type": "boolean"
+          },
+          "id": {
+            "example": "clx_tplfolder123",
+            "type": "string"
+          },
+          "object": {
+            "example": "template_folder",
+            "type": "string"
+          },
+          "templates_moved": {
+            "description": "Templates that moved to no folder.",
+            "example": 4,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "TemplateFolderList": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateFolder"
+            },
+            "type": "array"
+          },
+          "has_more": {
+            "example": false,
+            "type": "boolean"
+          },
+          "object": {
+            "example": "list",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "data",
+          "has_more"
+        ],
+        "type": "object"
+      },
+      "TemplateFolderRequest": {
+        "properties": {
+          "name": {
+            "description": "Unique in the team. Leading and trailing spaces are trimmed.",
+            "example": "Onboarding",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
       "TemplateList": {
         "properties": {
           "data": {
@@ -11437,6 +11578,14 @@
             "example": "2026-04-05T12:00:00.000Z",
             "format": "date-time",
             "type": "string"
+          },
+          "folder_id": {
+            "description": "Not in Resend. The template folder it is in, or null.",
+            "example": null,
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "has_unpublished_versions": {
             "description": "Not in Resend's list rows.",
@@ -11752,6 +11901,16 @@
         "allOf": [
           {
             "$ref": "#/components/schemas/CreateBroadcastRequest"
+          },
+          {
+            "properties": {
+              "expected_updated_at": {
+                "description": "Not in Resend. The updated_at you loaded. The change is refused with 409 if the broadcast changed since.",
+                "format": "date-time",
+                "type": "string"
+              }
+            },
+            "type": "object"
           }
         ]
       },
@@ -11852,8 +12011,7 @@
           },
           "rules": {
             "$ref": "#/components/schemas/SegmentRules",
-            "description": "Dynamic segments only. New rules recount the members in the background; that count starts no automations.",
-            "x-unlaunched": true
+            "description": "Dynamic segments only. New rules recount the members in the background; that count starts no automations."
           },
           "type": {
             "description": "Only the segment's own type; a segment's type cannot change.",
@@ -11861,8 +12019,7 @@
               "manual",
               "dynamic"
             ],
-            "type": "string",
-            "x-unlaunched": true
+            "type": "string"
           }
         },
         "type": "object"
@@ -12071,6 +12228,14 @@
             "description": "Not in Resend. The updated_at you loaded. If the template changed since, the update is refused with 409 revision_conflict instead of overwriting the newer version.",
             "format": "date-time",
             "type": "string"
+          },
+          "folder_id": {
+            "description": "Not in Resend. The template folder to put it in (see /v1/template-folders); null takes it out of its folder. An unknown folder answers 404. Changing only the folder does not change updated_at.",
+            "example": "clx_tplfolder123",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "from": {
             "description": "Default sender, e.g. \"Acme <orders@yourapp.com>\". A send can override it.",
@@ -14463,7 +14628,7 @@
         "x-sdk-method": "list"
       },
       "post": {
-        "description": "Generate a new API key. The full key value is returned only once in the response. Store it securely. Requires the apikey:manage scope when called with an API key. Called with an API key, the request may only reach keys with no more access than that key: a new or edited key gets only scopes the calling key has, never apikey:manage, and limits (inbox_ids, send limits, allowed_recipients) at least as tight as the calling key's; a key with scopes the calling key lacks, with fewer limits, or made by a member with a higher role than the calling key's creator, cannot be edited or revoked. The dashboard is not limited this way. Without scopes the new key gets the default set, so a calling key that lacks any of those must name the scopes.",
+        "description": "Generate a new API key. The full key value is returned only once in the response. Store it securely. Requires the apikey:manage scope when called with an API key. Called with an API key, the request may only reach keys with no more access than that key: a new or edited key gets only scopes the calling key has, never apikey:manage, and limits (inbox_ids, send limits, allowed_recipients, domain_id) at least as tight as the calling key's; a key with scopes the calling key lacks, with fewer limits, or made by a member with a higher role than the calling key's creator, cannot be edited or revoked. The dashboard is not limited this way. Without scopes the new key gets the default set, so a calling key that lacks any of those must name the scopes.",
         "operationId": "createApiKey",
         "requestBody": {
           "content": {
@@ -14587,7 +14752,7 @@
     },
     "/v1/api-keys/{id}": {
       "delete": {
-        "description": "Permanently revoke an API key. Any requests using this key will be rejected immediately. Requires the apikey:manage scope when called with an API key. Called with an API key, the request may only reach keys with no more access than that key: a new or edited key gets only scopes the calling key has, never apikey:manage, and limits (inbox_ids, send limits, allowed_recipients) at least as tight as the calling key's; a key with scopes the calling key lacks, with fewer limits, or made by a member with a higher role than the calling key's creator, cannot be edited or revoked. The dashboard is not limited this way.",
+        "description": "Permanently revoke an API key. Any requests using this key will be rejected immediately. Requires the apikey:manage scope when called with an API key. Called with an API key, the request may only reach keys with no more access than that key: a new or edited key gets only scopes the calling key has, never apikey:manage, and limits (inbox_ids, send limits, allowed_recipients, domain_id) at least as tight as the calling key's; a key with scopes the calling key lacks, with fewer limits, or made by a member with a higher role than the calling key's creator, cannot be edited or revoked. The dashboard is not limited this way.",
         "operationId": "revokeApiKey",
         "parameters": [
           {
@@ -14735,7 +14900,7 @@
         "x-sdk-method": "revoke"
       },
       "patch": {
-        "description": "Rename a key, change its scopes, set the category of its unlabelled SMTP mail (smtp_category), turn MCP confirmations on or off (mcp_confirmations), or change its limits (inbox_ids, send_limit_per_hour, send_limit_per_day, allowed_recipients; null clears one). The secret is unchanged; changes apply on the key's next request. For a connected app only mcp_confirmations and the limits can change, and the limits apply to the whole connection. Requires the apikey:manage scope when called with an API key. Called with an API key, the request may only reach keys with no more access than that key: a new or edited key gets only scopes the calling key has, never apikey:manage, and limits (inbox_ids, send limits, allowed_recipients) at least as tight as the calling key's; a key with scopes the calling key lacks, with fewer limits, or made by a member with a higher role than the calling key's creator, cannot be edited or revoked. The dashboard is not limited this way.",
+        "description": "Rename a key, change its scopes, set the category of its unlabelled SMTP mail (smtp_category), turn MCP confirmations on or off (mcp_confirmations), or change its limits (inbox_ids, send_limit_per_hour, send_limit_per_day, allowed_recipients, domain_id; null clears one). The secret is unchanged; changes apply on the key's next request. For a connected app only mcp_confirmations and the limits can change, and the limits apply to the whole connection. Requires the apikey:manage scope when called with an API key. Called with an API key, the request may only reach keys with no more access than that key: a new or edited key gets only scopes the calling key has, never apikey:manage, and limits (inbox_ids, send limits, allowed_recipients, domain_id) at least as tight as the calling key's; a key with scopes the calling key lacks, with fewer limits, or made by a member with a higher role than the calling key's creator, cannot be edited or revoked. The dashboard is not limited this way.",
         "operationId": "updateApiKey",
         "parameters": [
           {
@@ -14760,6 +14925,13 @@
                     },
                     "type": [
                       "array",
+                      "null"
+                    ]
+                  },
+                  "domain_id": {
+                    "description": "Resend's domain_id: the id of one of the team's domains. The key sends only from addresses at exactly that domain (other From domains get 403 key_restricted). It is a sending key: routes needing form:write or contact:write, broadcasts and automations are refused to it. null: any verified domain.",
+                    "type": [
+                      "string",
                       "null"
                     ]
                   },
@@ -15111,7 +15283,7 @@
         "x-sdk-method": "list"
       },
       "post": {
-        "description": "Create a draft. Without steps it starts with a manual trigger. The definition is checked for shape and limits (at most 25 steps, a tree, conditions nested 3 deep, waits up to 90 days each and 365 in total); content, senders and references are checked when it is published. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+        "description": "Create a draft. Without steps it starts with a manual trigger. The definition is checked for shape and limits (at most 25 steps, a tree, conditions nested 3 deep, waits up to 90 days each and 365 in total); content, senders and references are checked when it is published. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
         "operationId": "createAutomation",
         "requestBody": {
           "content": {
@@ -15316,7 +15488,7 @@
     },
     "/v1/automations/{id}": {
       "delete": {
-        "description": "Delete a draft that never ran, or an archived automation, with its runs. Others answer 409: pause and archive them first. Sent emails stay in the log. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+        "description": "Delete a draft that never ran, or an archived automation, with its runs. Others answer 409: pause and archive them first. Sent emails stay in the log. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
         "operationId": "deleteAutomation",
         "parameters": [
           {
@@ -15657,7 +15829,7 @@
         "x-sdk-method": "get"
       },
       "patch": {
-        "description": "Change the name, the description or the draft. Send steps and connections together. A live automation runs its published version until the draft is published. Refused for an archived automation. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+        "description": "Change the name, the description or the draft. Send steps and connections together. A live automation runs its published version until the draft is published. Refused for an archived automation. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
         "operationId": "updateAutomation",
         "parameters": [
           {
@@ -15936,7 +16108,7 @@
     },
     "/v1/automations/{id}/activate": {
       "post": {
-        "description": "Start a published automation: from now on it emails real people. The team must be able to send, every sender domain must be verified, and the plan must allow another active automation (402 when it does not). Activating a paused automation resumes it. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+        "description": "Start a published automation: from now on it emails real people. The team must be able to send, every sender domain must be verified, and the plan must allow another active automation (402 when it does not). Activating a paused automation resumes it. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
         "operationId": "activateAutomation",
         "parameters": [
           {
@@ -16195,7 +16367,7 @@
     },
     "/v1/automations/{id}/archive": {
       "post": {
-        "description": "End a paused automation for good: every live run exits, and the automation and its numbers become read-only. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+        "description": "End a paused automation for good: every live run exits, and the automation and its numbers become read-only. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
         "operationId": "archiveAutomation",
         "parameters": [
           {
@@ -16432,6 +16604,213 @@
         "x-sdk-method": "archive"
       }
     },
+    "/v1/automations/{id}/duplicate": {
+      "post": {
+        "description": "Copy an automation, in any state, into a new draft with the same steps, connections, settings and description. The copy is never published or active: publish and activate it when it is ready. Runs, versions and numbers stay with the original. Pass `name` to name the copy, otherwise it is the original's with \"(copy)\" appended. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
+        "operationId": "duplicateAutomation",
+        "parameters": [
+          {
+            "description": "The automation id",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "name": "Welcome series v2"
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "description": "The copy's name",
+                    "maxLength": 200,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "activated_at": null,
+                  "archived_at": null,
+                  "connections": [
+                    {
+                      "from": "trigger",
+                      "to": "welcome",
+                      "type": "default"
+                    },
+                    {
+                      "from": "welcome",
+                      "to": "wait",
+                      "type": "default"
+                    },
+                    {
+                      "from": "wait",
+                      "to": "tips",
+                      "type": "default"
+                    }
+                  ],
+                  "created_at": "2026-04-21T09:00:00.000Z",
+                  "description": "Two emails for new subscribers",
+                  "has_unpublished_changes": true,
+                  "id": "clx_automation456",
+                  "name": "Welcome series (copy)",
+                  "object": "automation",
+                  "paused_at": null,
+                  "paused_detail": null,
+                  "paused_reason": null,
+                  "published": null,
+                  "settings": {
+                    "exit_on_enter": null,
+                    "from": "Acme <hello@example.com>",
+                    "goal": null,
+                    "reentry": "once",
+                    "send_window": null
+                  },
+                  "status": "draft",
+                  "steps": [
+                    {
+                      "config": {
+                        "form_id": "clx_form123",
+                        "type": "form_confirmed"
+                      },
+                      "key": "trigger",
+                      "type": "trigger"
+                    },
+                    {
+                      "config": {
+                        "markdown": "Thanks for joining.\n\n[Unsubscribe]({{unsubscribe_url}})",
+                        "max_late_hours": 72,
+                        "subject": "Welcome to Acme"
+                      },
+                      "key": "welcome",
+                      "type": "send_email"
+                    },
+                    {
+                      "config": {
+                        "duration": "2 days"
+                      },
+                      "key": "wait",
+                      "type": "delay"
+                    },
+                    {
+                      "config": {
+                        "markdown": "Here is how to get the most out of Acme.\n\n[Unsubscribe]({{unsubscribe_url}})",
+                        "max_late_hours": 72,
+                        "subject": "Three tips to get started"
+                      },
+                      "key": "tips",
+                      "type": "send_email"
+                    }
+                  ],
+                  "trigger": {
+                    "ref": "clx_form123",
+                    "type": "form_confirmed"
+                  },
+                  "updated_at": "2026-04-21T09:00:00.000Z"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Automation"
+                }
+              }
+            },
+            "description": "The new draft"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad request - check your payload"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified or insufficient permissions"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict - the resource already exists or changed meanwhile"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period indicated in the Retry-After header"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Duplicate an automation",
+        "tags": [
+          "Automations"
+        ],
+        "x-sdk-group": [
+          "automations"
+        ],
+        "x-sdk-method": "duplicate"
+      }
+    },
     "/v1/automations/{id}/metrics": {
       "get": {
         "description": "For runs that started in the window: how many entered, are running, completed, exited (by reason), failed and reached the goal, and per step what was sent, skipped, delivered, opened, clicked and bounced, the yes and no of each condition, and how many runs wait there now. Every step appears in flow order, including steps with no activity. Across versions, activity on removed steps follows the published flow. Test runs are left out. Available to teams with automations enabled; other teams get 404. Requires the email:read scope.",
@@ -16643,7 +17022,7 @@
     },
     "/v1/automations/{id}/pause": {
       "post": {
-        "description": "Stop an active automation. Runs stay where they are, and contacts who would enter in the next 24 hours wait for a resume. Pausing a paused automation changes nothing. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+        "description": "Stop an active automation. Runs stay where they are, and contacts who would enter in the next 24 hours wait for a resume. Pausing a paused automation changes nothing. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
         "operationId": "pauseAutomation",
         "parameters": [
           {
@@ -16882,7 +17261,7 @@
     },
     "/v1/automations/{id}/publish": {
       "post": {
-        "description": "Check the draft in full and save it as a new version: every email needs a subject, a body with {{unsubscribe_url}} and a sender; segments, topics and forms must be the team's; each email is rendered and passes the same content checks as any send. An active automation's new runs use the new version; runs already in progress keep theirs. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+        "description": "Check the draft in full and save it as a new version: every email needs a subject, a body with {{unsubscribe_url}} and a sender; segments, topics and forms must be the team's; each email is rendered and passes the same content checks as any send. An active automation's new runs use the new version; runs already in progress keep theirs. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
         "operationId": "publishAutomation",
         "parameters": [
           {
@@ -17131,7 +17510,7 @@
     },
     "/v1/automations/{id}/resume": {
       "post": {
-        "description": "Start a paused automation again, with the same checks as activate. Emails a run reaches later than the step's max_late_hours are skipped. A pause for a suspension is lifted by support only. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+        "description": "Start a paused automation again, with the same checks as activate. Emails a run reaches later than the step's max_late_hours are skipped. A pause for a suspension is lifted by support only. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
         "operationId": "resumeAutomation",
         "parameters": [
           {
@@ -17576,7 +17955,7 @@
         "x-sdk-method": "list"
       },
       "post": {
-        "description": "Put one existing contact into an active automation, whatever its trigger. If supplied together, contact_id and email must name the same contact. The entry filter, consent, the re-entry rule and the hourly entry cap apply. test: true runs it with every wait cut to one minute, for a team member's own address only. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+        "description": "Put one existing contact into an active automation, whatever its trigger. If supplied together, contact_id and email must name the same contact. The entry filter, consent, the re-entry rule and the hourly entry cap apply. test: true runs it with every wait cut to one minute, for a team member's own address only. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
         "operationId": "startAutomationRun",
         "parameters": [
           {
@@ -17877,7 +18256,7 @@
     },
     "/v1/automations/{id}/runs/{runId}/cancel": {
       "post": {
-        "description": "End a live run; it exits with the reason manual. Cancelling an exited run changes nothing; a completed or failed run answers 422. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+        "description": "End a live run; it exits with the reason manual. Cancelling an exited run changes nothing; a completed or failed run answers 422. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
         "operationId": "cancelAutomationRun",
         "parameters": [
           {
@@ -18003,7 +18382,7 @@
     },
     "/v1/automations/{id}/steps/{key}/test": {
       "post": {
-        "description": "One copy of an email step of the draft, as it is now, to a team member's own address, with the same checks as a broadcast test (verified sender, unsubscribe link, content). Merge tags use a sample contact. The API and dashboard share a limit of 20 step tests per team per hour. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient or send limits.",
+        "description": "One copy of an email step of the draft, as it is now, to a team member's own address, with the same checks as a broadcast test (verified sender, unsubscribe link, content). Merge tags use a sample contact. The API and dashboard share a limit of 20 step tests per team per hour. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
         "operationId": "sendAutomationStepTest",
         "parameters": [
           {
@@ -19502,7 +19881,7 @@
         "x-sdk-method": "get"
       },
       "patch": {
-        "description": "Update broadcast content. Updating a scheduled broadcast cancels the previous schedule and returns it to draft.",
+        "description": "Update broadcast content. Updating a scheduled broadcast cancels the previous schedule and returns it to draft. Pass expected_updated_at to refuse the change if the broadcast changed since you loaded it.",
         "operationId": "updateBroadcast",
         "parameters": [
           {
@@ -19632,6 +20011,16 @@
               }
             },
             "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict - the resource already exists or changed meanwhile"
           },
           "429": {
             "content": {
@@ -20368,7 +20757,7 @@
               "schema": {
                 "properties": {
                   "scheduled_at": {
-                    "format": "date-time",
+                    "description": "Send later, up to 30 days ahead: ISO 8601 or plain English such as \"in 2 hours\" or \"tomorrow at 9am Europe/Sofia\" (UTC unless a zone or offset is given). Unreadable text is a 400.",
                     "type": "string"
                   },
                   "send_over_minutes": {
@@ -25132,6 +25521,15 @@
             }
           },
           {
+            "description": "Only emails whose subject contains this text, ignoring case.",
+            "in": "query",
+            "name": "subject",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
             "description": "The email id after which to retrieve more emails. Not returned in the list. Use either after or before, not both.",
             "in": "query",
             "name": "after",
@@ -25210,7 +25608,7 @@
         "x-sdk-method": "list"
       },
       "post": {
-        "description": "Queue a single email for delivery. The email is validated, queued, and sent asynchronously via the configured sending provider. Recipients on domains reserved for documentation and tests (example.com, example.net, example.org, and anything under .test, .example, .invalid or .localhost) are refused with 400; for test sends use an address at simulator.amazonses.com, such as success@simulator.amazonses.com. A key with limits is refused with 403 when the From is not one of its inboxes (code inbox_not_allowed) or a recipient is not on its allowlist (recipient_not_allowed, with recipients), and with 429 past its own send limit (key_send_limit).",
+        "description": "Queue a single email for delivery. The email is validated, queued, and sent asynchronously via the configured sending provider. Recipients on domains reserved for documentation and tests (example.com, example.net, example.org, and anything under .test, .example, .invalid or .localhost) are refused with 400; for test sends use an address at simulator.amazonses.com, such as success@simulator.amazonses.com. A key with limits is refused with 403 when the From is not one of its inboxes (code inbox_not_allowed) or not at its one sending domain (key_restricted), or a recipient is not on its allowlist (recipient_not_allowed, with recipients), and with 429 past its own send limit (key_send_limit). scheduled_at takes ISO 8601 or plain English such as \"in 2 hours\"; text it cannot read is a 400 with an example, and a scheduled email's response carries the resolved scheduled_at.",
         "operationId": "sendEmail",
         "parameters": [
           {
@@ -25768,7 +26166,7 @@
                 "schema": {
                   "properties": {
                     "data": {
-                      "description": "One row per combination of the requested dimensions, with the requested metrics. Absent when no dimensions are requested.",
+                      "description": "One row per combination of the requested dimensions, with the requested metrics, ordered by period, then by domain, email or broadcast id (rows with no domain or broadcast last). Absent when no dimensions are requested.",
                       "items": {
                         "additionalProperties": {
                           "type": "number"
@@ -27636,8 +28034,7 @@
               "schema": {
                 "properties": {
                   "scheduled_at": {
-                    "description": "New send time in ISO 8601. Must be in the future and within 30 days.",
-                    "format": "date-time",
+                    "description": "New send time: ISO 8601 or plain English such as \"in 2 hours\" or \"tomorrow at 9am Europe/Sofia\" (UTC unless a zone or offset is given). Must be in the future and within 30 days; unreadable text is a 400.",
                     "type": "string"
                   }
                 },
@@ -28423,7 +28820,7 @@
     },
     "/v1/feedback": {
       "post": {
-        "description": "Report unclear or incorrect docs or a tool result that looks like a bug. Requires a full-access API key with every default scope and no inbox, recipient or send limits. Available only for teams with FEEDBACK_API enabled; otherwise 404. Limited to 20 submissions per hour and 100 per day per team across all keys and sources. API keys and common secret patterns are redacted before storage. Also available at /feedback with Bearer authentication.",
+        "description": "Report unclear or incorrect docs or a tool result that looks like a bug. Requires a full-access API key with every default scope and no inbox, recipient, send or domain limits. Available only for teams with FEEDBACK_API enabled; otherwise 404. Limited to 20 submissions per hour and 100 per day per team across all keys and sources. API keys and common secret patterns are redacted before storage. Also available at /feedback with Bearer authentication.",
         "operationId": "submitFeedback",
         "requestBody": {
           "content": {
@@ -35042,7 +35439,7 @@
     },
     "/v1/security-checks": {
       "get": {
-        "description": "The team's latest security checks and score: two-step login, owners and admins, API key scopes and use, connected apps, members' sign-ins, sending domains, their DMARC policy, SDK and CLI versions, and webhooks. They run every week, or every day on Scale plans; the first call for a team runs them. The checks only read. Every member sees the score, statuses, summaries and counts. Affected items are listed only for an owner or admin (for a key, the member who created it), and a key sees only the kinds it can read elsewhere: members with team:manage (never granted to connected apps), API keys and connected apps with apikey:manage, domains with domain:read, webhooks with webhook:read. A key with inbox, recipient or send limits sees none. Security checks are rolling out; a team without them gets 404. Requires the team:read scope.",
+        "description": "The team's latest security checks and score: two-step login, owners and admins, API key scopes and use, connected apps, members' sign-ins, sending domains, their DMARC policy, SDK and CLI versions, and webhooks. They run every week, or every day on Scale plans; the first call for a team runs them. The checks only read. Every member sees the score, statuses, summaries and counts. Affected items are listed only for an owner or admin (for a key, the member who created it), and a key sees only the kinds it can read elsewhere: members with team:manage (never granted to connected apps), API keys and connected apps with apikey:manage, domains with domain:read, webhooks with webhook:read. A key with inbox, recipient, send or domain limits sees none. Requires the team:read scope.",
         "operationId": "getSecurityChecks",
         "responses": {
           "200": {
@@ -35143,13 +35540,12 @@
         "x-sdk-group": [
           "securityChecks"
         ],
-        "x-sdk-method": "get",
-        "x-unlaunched": true
+        "x-sdk-method": "get"
       }
     },
     "/v1/security-checks/run": {
       "post": {
-        "description": "Run the checks now and return the result. The checks only read; nothing is changed. At most 10 runs an hour and 50 a day per team (429 with Retry-After). 500 with code run_failed when the run cannot finish; that run is not counted. Every member sees the score, statuses, summaries and counts. Affected items are listed only for an owner or admin (for a key, the member who created it), and a key sees only the kinds it can read elsewhere: members with team:manage (never granted to connected apps), API keys and connected apps with apikey:manage, domains with domain:read, webhooks with webhook:read. A key with inbox, recipient or send limits sees none. Security checks are rolling out; a team without them gets 404. Requires the team:read scope.",
+        "description": "Run the checks now and return the result. The checks only read; nothing is changed. At most 10 runs an hour and 50 a day per team (429 with Retry-After). 500 with code run_failed when the run cannot finish; that run is not counted. Every member sees the score, statuses, summaries and counts. Affected items are listed only for an owner or admin (for a key, the member who created it), and a key sees only the kinds it can read elsewhere: members with team:manage (never granted to connected apps), API keys and connected apps with apikey:manage, domains with domain:read, webhooks with webhook:read. A key with inbox, recipient, send or domain limits sees none. Requires the team:read scope.",
         "operationId": "runSecurityChecks",
         "responses": {
           "200": {
@@ -35250,8 +35646,7 @@
         "x-sdk-group": [
           "securityChecks"
         ],
-        "x-sdk-method": "run",
-        "x-unlaunched": true
+        "x-sdk-method": "run"
       }
     },
     "/v1/segments": {
@@ -35426,7 +35821,7 @@
     },
     "/v1/segments/preview": {
       "post": {
-        "description": "Count the contacts that unsaved rules match now and return the newest 10 of them, without saving anything. With explain, each sample shows which conditions it meets on its own. At most 30 previews a minute per team (429 with Retry-After). A preview that takes longer than 5 seconds is refused with 422 and code preview_timeout. Dynamic segments are rolling out; a team without them gets 404. Needs the contact:read scope.",
+        "description": "Count the contacts that unsaved rules match now and return the newest 10 of them, without saving anything. With explain, each sample shows which conditions it meets on its own. At most 30 previews a minute per team (429 with Retry-After). A preview that takes longer than 5 seconds is refused with 422 and code preview_timeout. Needs the contact:read scope.",
         "operationId": "previewSegment",
         "requestBody": {
           "content": {
@@ -35527,8 +35922,7 @@
         "x-sdk-group": [
           "segments"
         ],
-        "x-sdk-method": "preview",
-        "x-unlaunched": true
+        "x-sdk-method": "preview"
       }
     },
     "/v1/segments/{id}": {
@@ -35944,7 +36338,7 @@
     },
     "/v1/segments/{id}/refresh": {
       "post": {
-        "description": "Count a dynamic segment's members again now, in the background, instead of waiting for the next 15-minute refresh. Answers 202 with the segment in status building; read it again for the result. At most once a minute per segment, saves included, and 10 a minute per team (429 with Retry-After). A manual segment answers 409. Dynamic segments are rolling out; a team without them gets 404. Needs the contact:write scope.",
+        "description": "Count a dynamic segment's members again now, in the background, instead of waiting for the next 15-minute refresh. Answers 202 with the segment in status building; read it again for the result. At most once a minute per segment, saves included, and 10 a minute per team (429 with Retry-After). A manual segment answers 409. Needs the contact:write scope.",
         "operationId": "refreshSegment",
         "parameters": [
           {
@@ -36062,8 +36456,7 @@
         "x-sdk-group": [
           "segments"
         ],
-        "x-sdk-method": "refresh",
-        "x-unlaunched": true
+        "x-sdk-method": "refresh"
       }
     },
     "/v1/suppressions": {
@@ -37463,6 +37856,469 @@
         "x-sdk-method": "update"
       }
     },
+    "/v1/template-folders": {
+      "get": {
+        "description": "Not in Resend. Every template folder of the team, by name, with how many templates each holds. A team has at most 100 folders, so the list is never paged. Requires the email:read scope.",
+        "operationId": "listTemplateFolders",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateFolderList"
+                }
+              }
+            },
+            "description": "The team's template folders"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Invalid or missing API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified or insufficient permissions"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period indicated in the Retry-After header"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "List template folders",
+        "tags": [
+          "Templates"
+        ],
+        "x-sdk-group": [
+          "templateFolders"
+        ],
+        "x-sdk-method": "list"
+      },
+      "post": {
+        "description": "Not in Resend. Create a folder to group templates in, one level deep. Names are unique in the team (409 when taken). Put a template in it with folder_id on create or update. Requires the email:send scope.",
+        "operationId": "createTemplateFolder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "name": "Onboarding"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/TemplateFolderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateFolder"
+                }
+              }
+            },
+            "description": "Folder created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Bad request - check your payload"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Invalid or missing API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified or insufficient permissions"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Conflict - the resource already exists or changed meanwhile"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "The request is well formed but cannot be carried out in the current state, for example an unpublished template"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period indicated in the Retry-After header"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Create a template folder",
+        "tags": [
+          "Templates"
+        ],
+        "x-sdk-group": [
+          "templateFolders"
+        ],
+        "x-sdk-method": "create"
+      }
+    },
+    "/v1/template-folders/{id}": {
+      "delete": {
+        "description": "Not in Resend. Remove a folder. Its templates move to no folder; no template is removed. templates_moved says how many moved. Requires the email:send scope.",
+        "operationId": "deleteTemplateFolder",
+        "parameters": [
+          {
+            "description": "The folder id",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateFolderDeleted"
+                }
+              }
+            },
+            "description": "Folder removed"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Invalid or missing API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified or insufficient permissions"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period indicated in the Retry-After header"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Remove a template folder",
+        "tags": [
+          "Templates"
+        ],
+        "x-sdk-group": [
+          "templateFolders"
+        ],
+        "x-sdk-method": "delete"
+      },
+      "get": {
+        "description": "Not in Resend. One template folder with its template count. Requires the email:read scope.",
+        "operationId": "getTemplateFolder",
+        "parameters": [
+          {
+            "description": "The folder id",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateFolder"
+                }
+              }
+            },
+            "description": "The folder"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Invalid or missing API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified or insufficient permissions"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period indicated in the Retry-After header"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Get a template folder",
+        "tags": [
+          "Templates"
+        ],
+        "x-sdk-group": [
+          "templateFolders"
+        ],
+        "x-sdk-method": "get"
+      },
+      "patch": {
+        "description": "Not in Resend. Give a folder a new name. Its templates stay in it. Requires the email:send scope.",
+        "operationId": "updateTemplateFolder",
+        "parameters": [
+          {
+            "description": "The folder id",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "name": "Lifecycle"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/TemplateFolderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateFolder"
+                }
+              }
+            },
+            "description": "Folder renamed"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Bad request - check your payload"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Invalid or missing API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified or insufficient permissions"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Conflict - the resource already exists or changed meanwhile"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period indicated in the Retry-After header"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Rename a template folder",
+        "tags": [
+          "Templates"
+        ],
+        "x-sdk-group": [
+          "templateFolders"
+        ],
+        "x-sdk-method": "update"
+      }
+    },
     "/v1/templates": {
       "get": {
         "description": "List the team's templates, newest first, in Resend's list shape. Page with limit and an after or before id (not both). Rows carry no content; get one template for that. Requires the email:read scope.",
@@ -37502,6 +38358,15 @@
             "description": "Not in Resend. Search name, alias and subject.",
             "in": "query",
             "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Not in Resend. Only templates in this folder, or none for templates in no folder. An unknown folder answers 404.",
+            "in": "query",
+            "name": "folder_id",
             "required": false,
             "schema": {
               "type": "string"
@@ -37662,6 +38527,16 @@
             },
             "description": "Forbidden - domain not verified or insufficient permissions"
           },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -37715,7 +38590,7 @@
     },
     "/v1/templates/{id}": {
       "delete": {
-        "description": "Delete a template by id or alias. Emails already sent with it are not affected. A template that an active automation sends is refused with 409 used_by_automation, listing the automations; for paused or draft automations it is deleted with a warning. A key with inbox, recipient or send limits gets 403 key_restricted for a template that active or paused automations send. Requires the email:send scope.",
+        "description": "Delete a template by id or alias. Emails already sent with it are not affected. A template that an active automation sends is refused with 409 used_by_automation, listing the automations; for paused or draft automations it is deleted with a warning. A key with inbox, recipient, send or domain limits gets 403 key_restricted for a template that active or paused automations send. Requires the email:send scope.",
         "operationId": "deleteTemplate",
         "parameters": [
           {
@@ -37895,7 +38770,7 @@
         "x-sdk-method": "get"
       },
       "patch": {
-        "description": "Change the draft. Only the fields you send change. Sends keep using the published version until you publish again. Pass expected_updated_at to refuse the change if someone else edited the template since you loaded it. A key with inbox, recipient or send limits gets 403 key_restricted for a template that active or paused automations send. Requires the email:send scope.",
+        "description": "Change the draft. Only the fields you send change. Sends keep using the published version until you publish again. Pass expected_updated_at to refuse the change if someone else edited the template since you loaded it. A key with inbox, recipient, send or domain limits gets 403 key_restricted for a template that active or paused automations send. Requires the email:send scope.",
         "operationId": "updateTemplate",
         "parameters": [
           {
@@ -38116,7 +38991,7 @@
     },
     "/v1/templates/{id}/publish": {
       "post": {
-        "description": "Publish the current draft. From then on, sends that name this template render this version; later edits change only the draft until the next publish. Pass the updated_at you loaded as expected_updated_at to publish only that version: if the template changed since, it answers 409 revision_conflict. A key with inbox, recipient or send limits gets 403 key_restricted for a template that active or paused automations send. Requires the email:send scope.",
+        "description": "Publish the current draft. From then on, sends that name this template render this version; later edits change only the draft until the next publish. Pass the updated_at you loaded as expected_updated_at to publish only that version: if the template changed since, it answers 409 revision_conflict. A key with inbox, recipient, send or domain limits gets 403 key_restricted for a template that active or paused automations send. Requires the email:send scope.",
         "operationId": "publishTemplate",
         "parameters": [
           {
