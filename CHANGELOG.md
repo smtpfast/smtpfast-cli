@@ -2,6 +2,23 @@
 
 All notable changes to the smtpfast CLI. The spec sync workflow adds an entry for each release it publishes.
 
+## [0.33.0] - 2026-12-25
+
+Updated from the live API spec.
+
+### New commands
+
+- `smtpfast deliverability create-placement-test` (POST /v1/deliverability/placement-tests): Run an inbox placement test
+- `smtpfast deliverability get-placement-test` (GET /v1/deliverability/placement-tests/{id}): Get an inbox placement test
+- `smtpfast deliverability placement-tests` (GET /v1/deliverability/placement-tests): List inbox placement tests
+- `smtpfast logs get-request` (GET /v1/logs/requests/{id}): Get an API request
+- `smtpfast logs request` (GET /v1/logs/requests): List API requests
+
+### Changed commands
+
+- `smtpfast contacts create`: new flags --columns, --confirm-consent, --files, --preview, --preview-token, --source, --statuses
+- `smtpfast webhooks event-attempts`: new flags --after, --limit
+
 ## [0.32.0] - 2026-12-24
 
 Updated from the live API spec.

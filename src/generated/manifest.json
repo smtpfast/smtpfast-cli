@@ -2,8 +2,8 @@
   "manifestVersion": 1,
   "specTitle": "SMTPfast API",
   "specVersion": "1.0.0",
-  "specHash": "4001fe2bcfc438b393f9b2041f7acee4cded0c01654c230f69925eb34658ced7",
-  "operationCount": 214,
+  "specHash": "d62c4e85021c6ec0f10091b1fdcf23a732bb799df4cf1bf0153c99e5477083e5",
+  "operationCount": 219,
   "groups": [
     {
       "name": "account",
@@ -2930,7 +2930,7 @@
       "group": "contacts",
       "command": "create",
       "summary": "Create a contact",
-      "description": "Create one contact, or send { contacts: [...] } to create or update up to 500 at once. The single form returns 409 when the email already exists; the bulk form matches existing contacts by email and updates them, or with on_conflict skip leaves them alone, and says per contact whether it was created. topics sets topic choices, as in Resend. With skip_invalid the bulk form imports the valid contacts and lists the others in errors. New contacts count against the contact limit of the team's own plan; only new addresses count. Over the limit the request is refused whole with 402 and { error, used, limit }, plus attempted_new and would_be_over for the bulk form. A team already above a lower limit keeps its contacts. Supports firstName/lastName and first_name/last_name aliases for Resend compatibility. Teams with background imports enabled can preview a provider export by sending source (mailchimp, substack or beehiiv) and files with the original name, encoding gzip and base64 gzip bytes. Up to 500,000 rows, 28 MiB compressed, 120 MiB unpacked and 39 MiB of JSON. Review mappings, then resend with preview false and the signed preview_token. A 202 returns a job. Only one import per team can be queued or running.",
+      "description": "Create one contact, or send { contacts: [...] } to create or update up to 500 at once. The single form returns 409 when the email already exists; the bulk form matches existing contacts by email and updates them, or with on_conflict skip leaves them alone, and says per contact whether it was created. topics sets topic choices, as in Resend. With skip_invalid the bulk form imports the valid contacts and lists the others in errors. New contacts count against the contact limit of the team's own plan; only new addresses count. Over the limit the request is refused whole with 402, code contact_limit_reached and { error, used, limit }, plus attempted_new and would_be_over for the bulk form. A team already above a lower limit keeps its contacts. Supports firstName/lastName and first_name/last_name aliases for Resend compatibility. Teams with background imports enabled can preview a provider export by sending source (mailchimp, substack or beehiiv) and files with the original name, encoding gzip and base64 gzip bytes. Up to 500,000 rows, 28 MiB compressed, 120 MiB unpacked and 39 MiB of JSON. Review mappings, then resend with preview false and the signed preview_token. A 202 returns a job. Only one import per team can be queued or running.",
       "tags": [
         "Contacts"
       ],
@@ -2942,6 +2942,23 @@
         "contentType": "application/json",
         "type": "object",
         "fields": [
+          {
+            "name": "columns",
+            "flag": "columns",
+            "in": "body",
+            "type": "object",
+            "required": false,
+            "description": "Exact column headers mapped to email, first_name, last_name, full_name, status, created_at or skip."
+          },
+          {
+            "name": "confirm_consent",
+            "flag": "confirm-consent",
+            "in": "body",
+            "type": "boolean",
+            "required": false,
+            "description": "Only set true after the user explicitly confirms consent for every unknown value mapped to active. This confirmation is audited.",
+            "default": false
+          },
           {
             "name": "contacts",
             "flag": "contacts",
@@ -2970,6 +2987,15 @@
               "update",
               "skip"
             ]
+          },
+          {
+            "name": "files",
+            "flag": "files",
+            "in": "body",
+            "type": "array",
+            "required": false,
+            "items": "object",
+            "description": "Provider files with original names. Up to 8 MiB, or 28 MiB of gzip data for background imports."
           },
           {
             "name": "firstName",
@@ -3017,6 +3043,23 @@
             "default": "upsert"
           },
           {
+            "name": "preview",
+            "flag": "preview",
+            "in": "body",
+            "type": "boolean",
+            "required": false,
+            "description": "Preview provider files without saving. Set false only after reviewing counts and mappings.",
+            "default": true
+          },
+          {
+            "name": "preview_token",
+            "flag": "preview-token",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "Required with preview false. Copy the token from the preview for this team and import."
+          },
+          {
             "name": "properties",
             "flag": "properties",
             "in": "body",
@@ -3042,6 +3085,24 @@
             "required": false,
             "description": "Import the valid contacts and return the invalid ones in errors, instead of refusing the whole batch with 400. With no valid contact left the answer is still 400, with errors.",
             "default": false
+          },
+          {
+            "name": "source",
+            "flag": "source",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "enum": [
+              "csv"
+            ]
+          },
+          {
+            "name": "statuses",
+            "flag": "statuses",
+            "in": "body",
+            "type": "object",
+            "required": false,
+            "description": "Unknown status values or Mailchimp filenames mapped to active, unsubscribed, bounced or skip."
           },
           {
             "name": "topics",
@@ -3578,6 +3639,93 @@
       }
     },
     {
+      "operationId": "createPlacementTest",
+      "method": "POST",
+      "path": "/v1/deliverability/placement-tests",
+      "group": "deliverability",
+      "command": "create-placement-test",
+      "summary": "Run an inbox placement test",
+      "description": "Send one copy of a message to SMTPfast's seed mailboxes at Gmail, Outlook.com, Yahoo and other providers, through the normal send path, and find where each provider put it: inbox, a tab, spam, or nowhere. Give exactly one of template (a published template, as on POST /v1/emails), broadcast_id (a broadcast's content and settings) or subject with html or text. from must be on a verified domain; a template or broadcast can supply it. Results arrive within about 15 minutes: read them with GET /v1/deliverability/placement-tests/{id}. Seed mailboxes have no reading history and providers filter per person, so a result is a guide, not a guarantee for every recipient. Seed addresses are never shown. One test runs per team at a time: 409 with code test_running. Paid plans only: 403 with code plan_upgrade_required. 403 with code sending_on_hold while the team's sending is paused, review_pending until the account's first sends passed review, domain_not_verified for a from domain that is not verified. 402 with code placement_limit_reached and the allowance when the plan's tests for this calendar month (UTC) are used: Starter 5, Growth 20, Scale 50; tests that failed to start do not count. 429 with code rate_limited and Retry-After after 3 attempts in an hour (failed ones count), or placement_busy when too many tests run at once. A key with inbox, recipient, send or domain limits gets 403 key_restricted. Available to teams with inbox placement tests enabled; other teams get 404. Requires the email:send scope.",
+      "tags": [
+        "Analytics"
+      ],
+      "pathParams": [],
+      "queryParams": [],
+      "headerParams": [],
+      "body": {
+        "required": true,
+        "contentType": "application/json",
+        "type": "object",
+        "fields": [
+          {
+            "name": "broadcast_id",
+            "flag": "broadcast-id",
+            "in": "body",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "category",
+            "flag": "category",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "As on POST /v1/emails. A broadcast is always marketing.",
+            "enum": [
+              "marketing",
+              "transactional"
+            ]
+          },
+          {
+            "name": "from",
+            "flag": "from",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "On a verified domain. Optional with a template or broadcast that has one.",
+            "example": "News <news@example.com>"
+          },
+          {
+            "name": "html",
+            "flag": "html",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "example": "<p>Hello</p>"
+          },
+          {
+            "name": "reply_to",
+            "flag": "reply-to",
+            "in": "body",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "subject",
+            "flag": "subject",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "example": "December update"
+          },
+          {
+            "name": "template",
+            "flag": "template",
+            "in": "body",
+            "type": "object",
+            "required": false
+          },
+          {
+            "name": "text",
+            "flag": "text",
+            "in": "body",
+            "type": "string",
+            "required": false
+          }
+        ]
+      }
+    },
+    {
       "operationId": "getDeliverability",
       "method": "GET",
       "path": "/v1/deliverability",
@@ -3609,13 +3757,80 @@
       "body": null
     },
     {
+      "operationId": "getPlacementTest",
+      "method": "GET",
+      "path": "/v1/deliverability/placement-tests/{id}",
+      "group": "deliverability",
+      "command": "get-placement-test",
+      "summary": "Get an inbox placement test",
+      "description": "One test with a result per seed mailbox: the outcome, the provider's folder, the delay, SPF, DKIM and DMARC as the provider saw them, and the provider's raw headers. Poll it while status is queued or running. Seed mailboxes have no reading history and providers filter per person, so a result is a guide, not a guarantee for every recipient. Requires the email:read scope.",
+      "tags": [
+        "Analytics"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The test id"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "listPlacementTests",
+      "method": "GET",
+      "path": "/v1/deliverability/placement-tests",
+      "group": "deliverability",
+      "command": "placement-tests",
+      "summary": "List inbox placement tests",
+      "description": "The team's inbox placement tests, newest first, each with its summary, and allowance: the tests the plan includes this calendar month (UTC), how many are used and when it resets. Page with limit and an after or before id (not both). Available to teams with inbox placement tests enabled; other teams get 404. Requires the email:read scope.",
+      "tags": [
+        "Analytics"
+      ],
+      "pathParams": [],
+      "queryParams": [
+        {
+          "name": "after",
+          "flag": "after",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "Return tests created before this test id (older). Cannot be used with before."
+        },
+        {
+          "name": "before",
+          "flag": "before",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "Return tests created after this test id (newer). Cannot be used with after."
+        },
+        {
+          "name": "limit",
+          "flag": "limit",
+          "in": "query",
+          "type": "integer",
+          "required": false,
+          "description": "Number of tests to return.",
+          "default": 20
+        }
+      ],
+      "headerParams": [],
+      "body": null
+    },
+    {
       "operationId": "addDomain",
       "method": "POST",
       "path": "/v1/domains",
       "group": "domains",
       "command": "add",
       "summary": "Add a domain",
-      "description": "Register a new sending domain. Tracking defaults to on. Set open_tracking and click_tracking as in Resend, and transactional_tracking to control tracking for transactional email. Returns the DNS records that must be configured before the domain can be verified. 400 for a webmail, free-hosting or SMTPfast domain. 409 with code domain_identity_exists when the email provider still holds the domain from an earlier setup that no account owns; support releases it. Limited to 3 per hour per team (429 with Retry-After).",
+      "description": "Register a new sending domain. Tracking defaults to on. Set open_tracking and click_tracking as in Resend, and transactional_tracking to control tracking for transactional email. Returns the DNS records that must be configured before the domain can be verified. 400 for a webmail, free-hosting or SMTPfast domain. 409 with code domain_identity_exists when the email provider still holds the domain from an earlier setup that no account owns; support releases it. 503 with code domain_identity_cleanup while an earlier copy of the domain is still being removed; try again in a few minutes. Limited to 3 per hour per team (429 with Retry-After).",
       "tags": [
         "Domains"
       ],
@@ -3752,7 +3967,7 @@
       "group": "domains",
       "command": "delete",
       "summary": "Delete a domain",
-      "description": "Resend-compatible. Removes the domain and its sending identity at the provider. Mail from it stops at once. Requires the domain:write scope and an owner or admin.",
+      "description": "Resend-compatible. Removes the domain and its sending identity at the provider. Mail from it stops at once. 502 when the provider could not remove it (code failover_replica_cleanup_failed when its failover copy could not go first); nothing is deleted then, so retry. Requires the domain:write scope and an owner or admin.",
       "tags": [
         "Domains"
       ],
@@ -4272,7 +4487,7 @@
       "group": "emails",
       "command": "send",
       "summary": "Send an email",
-      "description": "Queue a single email for delivery. The email is validated, queued, and sent asynchronously via the configured sending provider. Recipients on domains reserved for documentation and tests (example.com, example.net, example.org, and anything under .test, .example, .invalid or .localhost) are refused with 400; for test sends use an address at simulator.amazonses.com, such as success@simulator.amazonses.com. A key with limits is refused with 403 when the From is not one of its inboxes (code inbox_not_allowed) or not at its one sending domain (key_restricted), or a recipient is not on its allowlist (recipient_not_allowed, with recipients), and with 429 past its own send limit (key_send_limit). scheduled_at takes ISO 8601 or plain English such as \"in 2 hours\"; text it cannot read is a 400 with an example, and a scheduled email's response carries the resolved scheduled_at.",
+      "description": "Queue a single email for delivery. The email is validated, queued, and sent asynchronously via the configured sending provider. Recipients on domains reserved for documentation and tests (example.com, example.net, example.org, and anything under .test, .example, .invalid or .localhost) are refused with 400; for test sends use an address at simulator.amazonses.com, such as success@simulator.amazonses.com. A key with limits is refused with 403 when the From is not one of its inboxes (code inbox_not_allowed) or not at its one sending domain (key_restricted), or a recipient is not on its allowlist (recipient_not_allowed, with recipients), and with 429 past its own send limit (key_send_limit). A From domain that is not verified is refused with 403 domain_not_verified, and an email whose To recipients are all suppressed with 422 recipients_suppressed. scheduled_at takes ISO 8601 or plain English such as \"in 2 hours\"; text it cannot read is a 400 with an example, and a scheduled email's response carries the resolved scheduled_at.",
       "tags": [
         "Emails"
       ],
@@ -7272,6 +7487,31 @@
       "body": null
     },
     {
+      "operationId": "getRequestLog",
+      "method": "GET",
+      "path": "/v1/logs/requests/{id}",
+      "group": "logs",
+      "command": "get-request",
+      "summary": "Get an API request",
+      "description": "One API request with its request and response bodies. Requires the logs:read scope. Only calls made with an API key or through MCP are logged, kept 30 days. A key limited to inboxes or to one sending domain sees only its own requests.",
+      "tags": [
+        "Logs"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Log id"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
       "operationId": "listLogs",
       "method": "GET",
       "path": "/v1/logs",
@@ -7371,6 +7611,102 @@
           "type": "string",
           "required": false,
           "description": "Only events at or before this time"
+        }
+      ],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "listRequestLogs",
+      "method": "GET",
+      "path": "/v1/logs/requests",
+      "group": "logs",
+      "command": "request",
+      "summary": "List API requests",
+      "description": "The team's API requests, newest first, with keyset pagination (after walks older, before walks newer, exclusive). Filter by status, method, endpoint, API key or time window. Bodies are on GET /v1/logs/requests/{id}. Requires the logs:read scope. Only calls made with an API key or through MCP are logged, kept 30 days. A key limited to inboxes or to one sending domain sees only its own requests.",
+      "tags": [
+        "Logs"
+      ],
+      "pathParams": [],
+      "queryParams": [
+        {
+          "name": "after",
+          "flag": "after",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "Return requests older than this log id"
+        },
+        {
+          "name": "api_key_id",
+          "flag": "api-key-id",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "Requests made with this key"
+        },
+        {
+          "name": "before",
+          "flag": "before",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "Return requests newer than this log id"
+        },
+        {
+          "name": "endpoint",
+          "flag": "endpoint",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "An API path such as /v1/emails/:id; ids in it match any id"
+        },
+        {
+          "name": "from",
+          "flag": "from",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "Only requests at or after this time"
+        },
+        {
+          "name": "limit",
+          "flag": "limit",
+          "in": "query",
+          "type": "integer",
+          "required": false,
+          "default": 20
+        },
+        {
+          "name": "method",
+          "flag": "method",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "enum": [
+            "GET",
+            "HEAD",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ]
+        },
+        {
+          "name": "status",
+          "flag": "status",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "success (below 400), error (400 and above) or one HTTP status code such as 422"
+        },
+        {
+          "name": "to",
+          "flag": "to",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "Only requests at or before this time"
         }
       ],
       "headerParams": [],
@@ -9538,7 +9874,24 @@
           "description": "The event ID"
         }
       ],
-      "queryParams": [],
+      "queryParams": [
+        {
+          "name": "after",
+          "flag": "after",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "An attempt id: the attempts after it"
+        },
+        {
+          "name": "limit",
+          "flag": "limit",
+          "in": "query",
+          "type": "integer",
+          "required": false,
+          "description": "Page size, 1 to 100 (default 20)"
+        }
+      ],
       "headerParams": [],
       "body": null
     },
