@@ -4092,10 +4092,20 @@
               "null"
             ]
           },
+          "scheduled_at": {
+            "description": "Only on create (PATCH ignores it). Schedule the new broadcast, up to 30 days ahead: ISO 8601 or plain English such as \"in 2 hours\" or \"tomorrow at 9am Europe/Sofia\" (UTC unless a zone or offset is given). It schedules even without send. Unreadable text is a 400, and the draft is still saved.",
+            "example": "2026-05-03T08:00:00.000Z",
+            "type": "string"
+          },
           "segment_id": {
             "description": "Required when audience is segment",
             "example": "clx_segment123",
             "type": "string"
+          },
+          "send": {
+            "default": false,
+            "description": "Only on create (PATCH ignores it). true sends the new broadcast at once, as POST /v1/broadcasts/{id}/send does. A key with inbox, recipient, send or domain limits gets 403 key_restricted and nothing is saved. Otherwise the draft is saved first: if the send is refused, the error comes back and the draft stays.",
+            "type": "boolean"
           },
           "send_over_minutes": {
             "default": 0,
@@ -5635,6 +5645,443 @@
           "complaint_rate",
           "open_rate",
           "click_rate"
+        ],
+        "type": "object"
+      },
+      "DmarcDomain": {
+        "description": "A domain whose DMARC aggregate reports SMTPfast receives and reads. Any domain you control, not only sending domains. Adding report_address to the domain's DMARC record proves control and connects it; there is no other verification.",
+        "properties": {
+          "connected_at": {
+            "description": "When the record first listed report_address.",
+            "example": null,
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "example": "2027-01-12T09:00:00.000Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "dns_record": {
+            "description": "The DMARC record to publish: the current one with report_address added to rua and every other tag kept. With no record: for a subdomain under its parent's record, the policy that applies to it today plus report_address; otherwise a monitoring-only p=none record.",
+            "properties": {
+              "current": {
+                "description": "The record published at the last check, if exactly one.",
+                "example": "v=DMARC1; p=none; rua=mailto:dmarc@example.com;",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "issue": {
+                "description": "Why value is null: lookup_failed (the DNS lookup did not work yet; SMTPfast tries again), several_records (receivers ignore a domain with more than one DMARC record: merge them into one), record_too_long (the record is too long to rewrite).",
+                "enum": [
+                  "lookup_failed",
+                  "several_records",
+                  "record_too_long",
+                  null
+                ],
+                "example": null,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "example": "_dmarc.example.com",
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "TXT"
+                ],
+                "example": "TXT",
+                "type": "string"
+              },
+              "value": {
+                "description": "Null when SMTPfast cannot suggest a record safely; issue says why. Then add mailto:<report_address> to the rua tag of your record yourself.",
+                "example": "v=DMARC1; p=none; rua=mailto:dmarc@example.com,mailto:k3x9q2m7v8p4w1za@dmarc.example.com;",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "name",
+              "value",
+              "current",
+              "issue"
+            ],
+            "type": "object"
+          },
+          "domain": {
+            "example": "example.com",
+            "type": "string"
+          },
+          "id": {
+            "example": "cmdmarc123",
+            "type": "string"
+          },
+          "last_dns_check_at": {
+            "example": "2027-01-12T09:00:00.000Z",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_report_at": {
+            "description": "When the last report from a known receiver arrived.",
+            "example": null,
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "object": {
+            "example": "dmarc_domain",
+            "type": "string"
+          },
+          "policy": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/DmarcPolicy"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "report_address": {
+            "description": "The address to add to the domain's DMARC rua, as mailto:<report_address>. Unique to this domain; adding the domain again after removing it gives a new one.",
+            "example": "k3x9q2m7v8p4w1za@dmarc.example.com",
+            "type": "string"
+          },
+          "status": {
+            "description": "waiting_dns until the domain's own DMARC record (dns_record.name) lists report_address. SMTPfast checks every 10 minutes for the first day, then daily. connected once it does: reports are kept from then on. dns_missing when a connected domain's record no longer lists the address (checked hourly until it is back); reports still arrive until receivers see the change.",
+            "enum": [
+              "waiting_dns",
+              "connected",
+              "dns_missing"
+            ],
+            "example": "waiting_dns",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "id",
+          "domain",
+          "status",
+          "report_address",
+          "dns_record",
+          "policy",
+          "last_dns_check_at",
+          "connected_at",
+          "last_report_at",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "DmarcDomainList": {
+        "properties": {
+          "allowance": {
+            "properties": {
+              "limit": {
+                "description": "Domains the plan monitors: Free 1, Starter 2, Growth 10, Scale 25.",
+                "example": 10,
+                "type": "integer"
+              },
+              "used": {
+                "description": "Domains monitored now.",
+                "example": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "limit",
+              "used"
+            ],
+            "type": "object"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/DmarcDomain"
+            },
+            "type": "array"
+          },
+          "has_more": {
+            "example": false,
+            "type": "boolean"
+          },
+          "object": {
+            "example": "list",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "has_more",
+          "data",
+          "allowance"
+        ],
+        "type": "object"
+      },
+      "DmarcError": {
+        "properties": {
+          "allowance": {
+            "description": "With dmarc_domain_limit_reached: the plan's limit and the domains monitored.",
+            "properties": {
+              "limit": {
+                "description": "Domains the plan monitors: Free 1, Starter 2, Growth 10, Scale 25.",
+                "example": 10,
+                "type": "integer"
+              },
+              "used": {
+                "description": "Domains monitored now.",
+                "example": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "limit",
+              "used"
+            ],
+            "type": "object"
+          },
+          "code": {
+            "enum": [
+              "invalid_domain",
+              "dmarc_domain_exists",
+              "dmarc_domain_limit_reached",
+              "invalid_date",
+              "rate_limited",
+              "key_restricted"
+            ],
+            "type": "string"
+          },
+          "error": {
+            "example": "Your plan monitors up to 2 DMARC domains. Upgrade your plan to monitor more, or remove one first.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "DmarcPolicy": {
+        "description": "The domain's DMARC record as of the last check, tag by tag.",
+        "properties": {
+          "adkim": {
+            "example": "r",
+            "type": "string"
+          },
+          "aspf": {
+            "example": "r",
+            "type": "string"
+          },
+          "np": {
+            "example": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "p": {
+            "example": "none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pct": {
+            "description": "Removed in RFC 9989; shown when the record still has it.",
+            "example": null,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "rua": {
+            "example": [
+              "mailto:dmarc@example.com"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "sp": {
+            "example": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "t": {
+            "description": "t=y, test mode (RFC 9989).",
+            "example": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "p",
+          "sp",
+          "np",
+          "t",
+          "pct",
+          "adkim",
+          "aspf",
+          "rua"
+        ],
+        "type": "object"
+      },
+      "DmarcSource": {
+        "description": "One IP address that sent mail as the domain, with its totals over the days asked for, from the receivers' aggregate reports.",
+        "properties": {
+          "dkim_aligned": {
+            "example": 1248,
+            "type": "integer"
+          },
+          "dmarc_pass": {
+            "description": "Messages with aligned DKIM or aligned SPF.",
+            "example": 1248,
+            "type": "integer"
+          },
+          "first_day": {
+            "example": "2027-01-13",
+            "format": "date",
+            "type": "string"
+          },
+          "last_day": {
+            "example": "2027-02-11",
+            "format": "date",
+            "type": "string"
+          },
+          "messages": {
+            "example": 1250,
+            "type": "integer"
+          },
+          "object": {
+            "example": "dmarc_source",
+            "type": "string"
+          },
+          "provider": {
+            "description": "The sending service, when known, such as google, microsoft or smtpfast.",
+            "example": "google",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ptr_confirmed": {
+            "description": "The reverse DNS name resolves back to the IP.",
+            "example": true,
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "ptr_name": {
+            "description": "The IP's reverse DNS name.",
+            "example": "mail-sor-f41.example.com",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quarantined": {
+            "description": "Messages the receivers sent to spam because of the policy.",
+            "example": 0,
+            "type": "integer"
+          },
+          "rejected": {
+            "description": "Messages the receivers refused because of the policy.",
+            "example": 2,
+            "type": "integer"
+          },
+          "source_ip": {
+            "example": "192.0.2.10",
+            "type": "string"
+          },
+          "spf_aligned": {
+            "example": 1190,
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "unknown",
+              "approved",
+              "ignored"
+            ],
+            "example": "unknown",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "source_ip",
+          "provider",
+          "ptr_name",
+          "ptr_confirmed",
+          "status",
+          "messages",
+          "dmarc_pass",
+          "dkim_aligned",
+          "spf_aligned",
+          "quarantined",
+          "rejected",
+          "first_day",
+          "last_day"
+        ],
+        "type": "object"
+      },
+      "DmarcSourceList": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/DmarcSource"
+            },
+            "type": "array"
+          },
+          "from": {
+            "description": "The first UTC day counted, after limiting to the plan's history.",
+            "example": "2027-01-13",
+            "format": "date",
+            "type": "string"
+          },
+          "has_more": {
+            "example": false,
+            "type": "boolean"
+          },
+          "object": {
+            "example": "list",
+            "type": "string"
+          },
+          "to": {
+            "description": "The last UTC day counted.",
+            "example": "2027-02-11",
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "has_more",
+          "data",
+          "from",
+          "to"
         ],
         "type": "object"
       },
@@ -7511,6 +7958,111 @@
           "email",
           "fields",
           "consent_text"
+        ],
+        "type": "object"
+      },
+      "ForwardingRule": {
+        "properties": {
+          "address": {
+            "description": "The address the rule covers, or *@domain for every address",
+            "example": "support@inbound.yourapp.com",
+            "type": "string"
+          },
+          "confirmations": {
+            "description": "Only on create and update: each confirmation link the change asked for and whether it went out.",
+            "items": {
+              "properties": {
+                "email": {
+                  "type": "string"
+                },
+                "result": {
+                  "enum": [
+                    "sent",
+                    "confirmed",
+                    "declined",
+                    "too_soon",
+                    "limited",
+                    "suppressed",
+                    "unavailable",
+                    "missing",
+                    "error"
+                  ],
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "destinations": {
+            "items": {
+              "properties": {
+                "confirmed_at": {
+                  "format": "date-time",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "email": {
+                  "type": "string"
+                },
+                "status": {
+                  "description": "Mail is forwarded only to confirmed destinations. declined: the owner said no and cannot be asked again by this team.",
+                  "enum": [
+                    "pending",
+                    "confirmed",
+                    "expired",
+                    "declined"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "email",
+                "status",
+                "confirmed_at"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "domain_id": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "local_part": {
+            "description": "The part before the @. Empty for every address on the domain; a rule for one address wins over it.",
+            "type": "string"
+          },
+          "object": {
+            "example": "forwarding_rule",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "id",
+          "domain_id",
+          "local_part",
+          "address",
+          "enabled",
+          "destinations",
+          "created_at",
+          "updated_at"
         ],
         "type": "object"
       },
@@ -10964,7 +11516,7 @@
             "additionalProperties": {
               "type": "string"
             },
-            "description": "Custom headers, e.g. X-Entity-Ref-ID",
+            "description": "Custom headers, e.g. X-Entity-Ref-ID. Names are case-insensitive: two keys that differ only in letter case (OTP-Token and otp-token) are a 400. One-time-code emails can pass OTP-Token (https://datatracker.ietf.org/doc/draft-goto-otp-token/); no mail client reads it yet.",
             "example": {
               "X-Entity-Ref-ID": "abc-123"
             },
@@ -19920,6 +20472,27 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "description": "Page size. A value outside 1 to 100 is moved to the nearest end; one that is not a number gives the default.",
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "1-based page number. This list pages by offset, not by after/before cursors: has_more says if a next page exists, and filtered_total counts every match.",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -20054,7 +20627,7 @@
         "x-sdk-method": "list"
       },
       "post": {
-        "description": "Create a broadcast campaign draft. Broadcasts can be edited while draft or scheduled, and must include an unsubscribe token before sending.",
+        "description": "Create a broadcast campaign draft. Broadcasts can be edited while draft or scheduled, and must include an unsubscribe token before sending. With send: true or scheduled_at, the draft is also sent or scheduled in the same call, and the response adds recipients and skipped.",
         "operationId": "createBroadcast",
         "requestBody": {
           "content": {
@@ -21194,6 +21767,26 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "name": "June product update"
+              },
+              "schema": {
+                "properties": {
+                  "name": {
+                    "description": "Name for the copy. It is trimmed, and cut to 200 characters if longer. Left out, empty or not a string: the original's name with \" (copy)\" appended.",
+                    "example": "June product update",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
         "responses": {
           "201": {
             "content": {
@@ -21271,8 +21864,48 @@
             },
             "description": "The new draft broadcast"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad request - check your payload"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key (code invalid_api_key or missing_api_key)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified (code domain_not_verified) or insufficient permissions (code missing_scope or key_restricted)"
+          },
           "404": {
             "description": "Broadcast not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period in the Retry-After header when present. code says which limit, such as rate_limited"
           }
         },
         "summary": "Duplicate broadcast",
@@ -25659,6 +26292,680 @@
         "x-unlaunched": true
       }
     },
+    "/v1/dmarc/domains": {
+      "get": {
+        "description": "The team's monitored domains, oldest first, each with its status and the DMARC record that connects it, and allowance: how many the plan monitors and how many are used. Available to teams with DMARC monitoring enabled; other teams get 404. A key limited to inboxes or to one sending domain gets 403 key_restricted. Requires the domain:read scope.",
+        "operationId": "listDmarcDomains",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "allowance": {
+                    "limit": 10,
+                    "used": 1
+                  },
+                  "data": [
+                    {
+                      "connected_at": null,
+                      "created_at": "2027-01-12T09:00:00.000Z",
+                      "dns_record": {
+                        "current": "v=DMARC1; p=none; rua=mailto:dmarc@example.com;",
+                        "issue": null,
+                        "name": "_dmarc.example.com",
+                        "type": "TXT",
+                        "value": "v=DMARC1; p=none; rua=mailto:dmarc@example.com,mailto:k3x9q2m7v8p4w1za@dmarc.example.com;"
+                      },
+                      "domain": "example.com",
+                      "id": "cmdmarc123",
+                      "last_dns_check_at": "2027-01-12T09:00:00.000Z",
+                      "last_report_at": null,
+                      "object": "dmarc_domain",
+                      "policy": {
+                        "adkim": "r",
+                        "aspf": "r",
+                        "np": null,
+                        "p": "none",
+                        "pct": null,
+                        "rua": [
+                          "mailto:dmarc@example.com"
+                        ],
+                        "sp": null,
+                        "t": false
+                      },
+                      "report_address": "k3x9q2m7v8p4w1za@dmarc.example.com",
+                      "status": "waiting_dns"
+                    }
+                  ],
+                  "has_more": false,
+                  "object": "list"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcDomainList"
+                }
+              }
+            },
+            "description": "The monitored domains"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Invalid or missing API key (code invalid_api_key or missing_api_key)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified (code domain_not_verified) or insufficient permissions (code missing_scope or key_restricted)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period in the Retry-After header when present. code says which limit, such as rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "List DMARC monitored domains",
+        "tags": [
+          "Domains"
+        ],
+        "x-sdk-group": [
+          "dmarc",
+          "domains"
+        ],
+        "x-sdk-method": "list",
+        "x-unlaunched": true
+      },
+      "post": {
+        "description": "Start monitoring a domain you control; it does not have to be a sending domain. The answer has report_address and dns_record: publish dns_record.value at dns_record.name (it keeps your current record and adds the address to rua). The domain connects when the record lists the address; the first reports arrive within a day or two, as receivers send them daily. 400 with code invalid_domain for anything but a public domain name. 409 with code dmarc_domain_exists when the team already monitors it. 402 with code dmarc_domain_limit_reached and allowance when the plan's domains are used: Free 1, Starter 2, Growth 10, Scale 25. 429 with code rate_limited after 20 in an hour. Owners and admins only. Available to teams with DMARC monitoring enabled; other teams get 404. A key limited to inboxes or to one sending domain gets 403 key_restricted. Requires the domain:write scope.",
+        "operationId": "createDmarcDomain",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "domain": "example.com"
+              },
+              "schema": {
+                "properties": {
+                  "domain": {
+                    "description": "The domain whose From addresses the reports cover, such as your company domain or a subdomain with its own DMARC record.",
+                    "example": "example.com",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "domain"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "connected_at": null,
+                  "created_at": "2027-01-12T09:00:00.000Z",
+                  "dns_record": {
+                    "current": "v=DMARC1; p=none; rua=mailto:dmarc@example.com;",
+                    "issue": null,
+                    "name": "_dmarc.example.com",
+                    "type": "TXT",
+                    "value": "v=DMARC1; p=none; rua=mailto:dmarc@example.com,mailto:k3x9q2m7v8p4w1za@dmarc.example.com;"
+                  },
+                  "domain": "example.com",
+                  "id": "cmdmarc123",
+                  "last_dns_check_at": "2027-01-12T09:00:00.000Z",
+                  "last_report_at": null,
+                  "object": "dmarc_domain",
+                  "policy": {
+                    "adkim": "r",
+                    "aspf": "r",
+                    "np": null,
+                    "p": "none",
+                    "pct": null,
+                    "rua": [
+                      "mailto:dmarc@example.com"
+                    ],
+                    "sp": null,
+                    "t": false
+                  },
+                  "report_address": "k3x9q2m7v8p4w1za@dmarc.example.com",
+                  "status": "waiting_dns"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcDomain"
+                }
+              }
+            },
+            "description": "The domain is monitored and waits for the DNS change"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Bad request - check your payload"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Invalid or missing API key (code invalid_api_key or missing_api_key)"
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Plan limit reached - upgrade the plan to add more"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified (code domain_not_verified) or insufficient permissions (code missing_scope or key_restricted)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Conflict - the resource already exists or changed meanwhile"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period in the Retry-After header when present. code says which limit, such as rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Monitor a domain's DMARC reports",
+        "tags": [
+          "Domains"
+        ],
+        "x-sdk-group": [
+          "dmarc",
+          "domains"
+        ],
+        "x-sdk-method": "create",
+        "x-unlaunched": true
+      }
+    },
+    "/v1/dmarc/domains/{id}": {
+      "delete": {
+        "description": "Stop monitoring the domain and delete its reports and totals. Also remove report_address from the domain's DMARC record: until you do, receivers keep sending reports, which SMTPfast drops. Owners and admins only. Available to teams with DMARC monitoring enabled; other teams get 404. A key limited to inboxes or to one sending domain gets 403 key_restricted. Requires the domain:write scope.",
+        "operationId": "deleteDmarcDomain",
+        "parameters": [
+          {
+            "description": "The monitored domain's id",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "deleted": true,
+                  "id": "cmdmarc123",
+                  "object": "dmarc_domain"
+                },
+                "schema": {
+                  "properties": {
+                    "deleted": {
+                      "example": true,
+                      "type": "boolean"
+                    },
+                    "id": {
+                      "example": "cmdmarc123",
+                      "type": "string"
+                    },
+                    "object": {
+                      "example": "dmarc_domain",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "object",
+                    "id",
+                    "deleted"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Monitoring stopped"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Invalid or missing API key (code invalid_api_key or missing_api_key)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified (code domain_not_verified) or insufficient permissions (code missing_scope or key_restricted)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period in the Retry-After header when present. code says which limit, such as rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Stop monitoring a domain",
+        "tags": [
+          "Domains"
+        ],
+        "x-sdk-group": [
+          "dmarc",
+          "domains"
+        ],
+        "x-sdk-method": "delete",
+        "x-unlaunched": true
+      },
+      "get": {
+        "description": "One monitored domain: its status, report_address, the record to publish and the policy found at the last check. Available to teams with DMARC monitoring enabled; other teams get 404. A key limited to inboxes or to one sending domain gets 403 key_restricted. Requires the domain:read scope.",
+        "operationId": "getDmarcDomain",
+        "parameters": [
+          {
+            "description": "The monitored domain's id",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "connected_at": null,
+                  "created_at": "2027-01-12T09:00:00.000Z",
+                  "dns_record": {
+                    "current": "v=DMARC1; p=none; rua=mailto:dmarc@example.com;",
+                    "issue": null,
+                    "name": "_dmarc.example.com",
+                    "type": "TXT",
+                    "value": "v=DMARC1; p=none; rua=mailto:dmarc@example.com,mailto:k3x9q2m7v8p4w1za@dmarc.example.com;"
+                  },
+                  "domain": "example.com",
+                  "id": "cmdmarc123",
+                  "last_dns_check_at": "2027-01-12T09:00:00.000Z",
+                  "last_report_at": null,
+                  "object": "dmarc_domain",
+                  "policy": {
+                    "adkim": "r",
+                    "aspf": "r",
+                    "np": null,
+                    "p": "none",
+                    "pct": null,
+                    "rua": [
+                      "mailto:dmarc@example.com"
+                    ],
+                    "sp": null,
+                    "t": false
+                  },
+                  "report_address": "k3x9q2m7v8p4w1za@dmarc.example.com",
+                  "status": "waiting_dns"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcDomain"
+                }
+              }
+            },
+            "description": "The monitored domain"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Invalid or missing API key (code invalid_api_key or missing_api_key)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified (code domain_not_verified) or insufficient permissions (code missing_scope or key_restricted)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period in the Retry-After header when present. code says which limit, such as rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Get a DMARC monitored domain",
+        "tags": [
+          "Domains"
+        ],
+        "x-sdk-group": [
+          "dmarc",
+          "domains"
+        ],
+        "x-sdk-method": "get",
+        "x-unlaunched": true
+      }
+    },
+    "/v1/dmarc/domains/{id}/sources": {
+      "get": {
+        "description": "Every IP address the receivers' aggregate reports saw sending as the domain between from and to (UTC days, both included; the last 30 days by default), most messages first, with DMARC, DKIM and SPF results. History goes back 30 days on Free and 395 days on paid plans; from is moved up to that, and the answer says which days it counted. Page with limit and page. 400 with code invalid_date for a date that is not YYYY-MM-DD, or from after to. Available to teams with DMARC monitoring enabled; other teams get 404. A key limited to inboxes or to one sending domain gets 403 key_restricted. Requires the domain:read scope.",
+        "operationId": "listDmarcDomainSources",
+        "parameters": [
+          {
+            "description": "The monitored domain's id",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "First UTC day, YYYY-MM-DD. Default: 29 days before to.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last UTC day, YYYY-MM-DD. Default: today.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Sources per page.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Page number.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "dkim_aligned": 1248,
+                      "dmarc_pass": 1248,
+                      "first_day": "2027-01-13",
+                      "last_day": "2027-02-11",
+                      "messages": 1250,
+                      "object": "dmarc_source",
+                      "provider": "google",
+                      "ptr_confirmed": true,
+                      "ptr_name": "mail-sor-f41.example.com",
+                      "quarantined": 0,
+                      "rejected": 2,
+                      "source_ip": "192.0.2.10",
+                      "spf_aligned": 1190,
+                      "status": "unknown"
+                    }
+                  ],
+                  "from": "2027-01-13",
+                  "has_more": false,
+                  "object": "list",
+                  "to": "2027-02-11"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcSourceList"
+                }
+              }
+            },
+            "description": "A page of sources"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Bad request - check your payload"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Invalid or missing API key (code invalid_api_key or missing_api_key)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified (code domain_not_verified) or insufficient permissions (code missing_scope or key_restricted)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period in the Retry-After header when present. code says which limit, such as rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmarcError"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "List who sends as a domain",
+        "tags": [
+          "Domains"
+        ],
+        "x-sdk-group": [
+          "dmarc",
+          "domains",
+          "sources"
+        ],
+        "x-sdk-method": "list",
+        "x-unlaunched": true
+      }
+    },
     "/v1/domains": {
       "get": {
         "description": "Return all sending domains associated with the current account.",
@@ -26877,6 +28184,859 @@
           "domains"
         ],
         "x-sdk-method": "connectCloudflareInbound"
+      }
+    },
+    "/v1/domains/{id}/forwarding-rules": {
+      "get": {
+        "description": "The forwarding rules of a receiving domain, each with its destinations and whether they confirmed. Not in Resend. Requires the domain:read scope.",
+        "operationId": "listForwardingRules",
+        "parameters": [
+          {
+            "description": "The domain ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "address": "support@inbound.yourapp.com",
+                      "created_at": "2027-01-08T10:00:00.000Z",
+                      "destinations": [
+                        {
+                          "confirmed_at": null,
+                          "email": "ada@yourcustomer.com",
+                          "status": "pending"
+                        }
+                      ],
+                      "domain_id": "dom_xyz789",
+                      "enabled": true,
+                      "id": "fwr_abc123",
+                      "local_part": "support",
+                      "object": "forwarding_rule",
+                      "updated_at": "2027-01-08T10:00:00.000Z"
+                    }
+                  ],
+                  "has_more": false,
+                  "object": "list"
+                },
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/ForwardingRule"
+                      },
+                      "type": "array"
+                    },
+                    "has_more": {
+                      "example": false,
+                      "type": "boolean"
+                    },
+                    "object": {
+                      "example": "list",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "object",
+                    "has_more",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Forwarding rules"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key (code invalid_api_key or missing_api_key)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified (code domain_not_verified) or insufficient permissions (code missing_scope or key_restricted)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period in the Retry-After header when present. code says which limit, such as rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "List forwarding rules",
+        "tags": [
+          "Domains"
+        ],
+        "x-sdk-group": [
+          "domains",
+          "forwardingRules"
+        ],
+        "x-sdk-method": "list",
+        "x-unlaunched": true
+      },
+      "post": {
+        "description": "Forward mail received at one address of the domain (or every address) to up to 5 destinations. Each destination is emailed a link for this rule's address, and nothing is forwarded to it until its owner confirms; a new rule or a changed local part asks again. A forward is a new email from the receiving address (or the same local part on a verified parent domain), with the original sender in Reply-To and a link that stops forwarding to the destination, and costs one email credit. Messages already forwarded by SMTPfast, quarantined, not passed by the spam scan, or whose From is not authenticated (DMARC PASS, or without a DMARC policy an SPF PASS for an envelope sender in the From domain; a sender with DKIM alone and no DMARC record is not forwarded) are not forwarded, and one message is forwarded at most 5 times. Not in Resend. Requires the domain:write and email:send scopes, a team owner or admin, and a key without inbox, domain, recipient or send limits.",
+        "operationId": "createForwardingRule",
+        "parameters": [
+          {
+            "description": "The domain ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "destinations": [
+                  "ada@yourcustomer.com"
+                ],
+                "local_part": "support"
+              },
+              "schema": {
+                "properties": {
+                  "destinations": {
+                    "description": "The full list. A destination on a domain that receives mail on SMTPfast is refused.",
+                    "items": {
+                      "format": "email",
+                      "type": "string"
+                    },
+                    "maxItems": 5,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "enabled": {
+                    "default": true,
+                    "type": "boolean"
+                  },
+                  "local_part": {
+                    "description": "The part before the @; empty or * for every address on the domain",
+                    "maxLength": 64,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "destinations"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "address": "support@inbound.yourapp.com",
+                  "created_at": "2027-01-08T10:00:00.000Z",
+                  "destinations": [
+                    {
+                      "confirmed_at": null,
+                      "email": "ada@yourcustomer.com",
+                      "status": "pending"
+                    }
+                  ],
+                  "domain_id": "dom_xyz789",
+                  "enabled": true,
+                  "id": "fwr_abc123",
+                  "local_part": "support",
+                  "object": "forwarding_rule",
+                  "updated_at": "2027-01-08T10:00:00.000Z"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ForwardingRule"
+                }
+              }
+            },
+            "description": "The new rule"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad request - check your payload"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key (code invalid_api_key or missing_api_key)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified (code domain_not_verified) or insufficient permissions (code missing_scope or key_restricted)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict - the resource already exists or changed meanwhile"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The request is well formed but cannot be carried out in the current state, for example an unpublished template"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period in the Retry-After header when present. code says which limit, such as rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Create a forwarding rule",
+        "tags": [
+          "Domains"
+        ],
+        "x-sdk-group": [
+          "domains",
+          "forwardingRules"
+        ],
+        "x-sdk-method": "create",
+        "x-unlaunched": true
+      }
+    },
+    "/v1/domains/{id}/forwarding-rules/{rule_id}": {
+      "delete": {
+        "description": "Not in Resend. Requires the domain:write and email:send scopes, a team owner or admin, and a key without inbox, domain, recipient or send limits.",
+        "operationId": "deleteForwardingRule",
+        "parameters": [
+          {
+            "description": "The domain ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The forwarding rule ID",
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "deleted": true,
+                  "id": "fwr_abc123",
+                  "object": "forwarding_rule"
+                },
+                "schema": {
+                  "properties": {
+                    "deleted": {
+                      "type": "boolean"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "object": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Deleted"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key (code invalid_api_key or missing_api_key)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified (code domain_not_verified) or insufficient permissions (code missing_scope or key_restricted)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period in the Retry-After header when present. code says which limit, such as rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Delete a forwarding rule",
+        "tags": [
+          "Domains"
+        ],
+        "x-sdk-group": [
+          "domains",
+          "forwardingRules"
+        ],
+        "x-sdk-method": "delete",
+        "x-unlaunched": true
+      },
+      "get": {
+        "description": "Not in Resend. Requires the domain:read scope.",
+        "operationId": "getForwardingRule",
+        "parameters": [
+          {
+            "description": "The domain ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The forwarding rule ID",
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "address": "support@inbound.yourapp.com",
+                  "created_at": "2027-01-08T10:00:00.000Z",
+                  "destinations": [
+                    {
+                      "confirmed_at": null,
+                      "email": "ada@yourcustomer.com",
+                      "status": "pending"
+                    }
+                  ],
+                  "domain_id": "dom_xyz789",
+                  "enabled": true,
+                  "id": "fwr_abc123",
+                  "local_part": "support",
+                  "object": "forwarding_rule",
+                  "updated_at": "2027-01-08T10:00:00.000Z"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ForwardingRule"
+                }
+              }
+            },
+            "description": "The rule"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key (code invalid_api_key or missing_api_key)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified (code domain_not_verified) or insufficient permissions (code missing_scope or key_restricted)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period in the Retry-After header when present. code says which limit, such as rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Get a forwarding rule",
+        "tags": [
+          "Domains"
+        ],
+        "x-sdk-group": [
+          "domains",
+          "forwardingRules"
+        ],
+        "x-sdk-method": "get",
+        "x-unlaunched": true
+      },
+      "patch": {
+        "description": "Change the local part, replace the destinations or pause the rule. New destinations, and every destination when the local part changes, are emailed a link to confirm. Not in Resend. Requires the domain:write and email:send scopes, a team owner or admin, and a key without inbox, domain, recipient or send limits.",
+        "operationId": "updateForwardingRule",
+        "parameters": [
+          {
+            "description": "The domain ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The forwarding rule ID",
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "destinations": [
+                  "ada@yourcustomer.com"
+                ],
+                "local_part": "support"
+              },
+              "schema": {
+                "properties": {
+                  "destinations": {
+                    "description": "The full list. A destination on a domain that receives mail on SMTPfast is refused.",
+                    "items": {
+                      "format": "email",
+                      "type": "string"
+                    },
+                    "maxItems": 5,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "enabled": {
+                    "default": true,
+                    "type": "boolean"
+                  },
+                  "local_part": {
+                    "description": "The part before the @; empty or * for every address on the domain",
+                    "maxLength": 64,
+                    "type": "string"
+                  }
+                },
+                "required": [],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "address": "support@inbound.yourapp.com",
+                  "created_at": "2027-01-08T10:00:00.000Z",
+                  "destinations": [
+                    {
+                      "confirmed_at": null,
+                      "email": "ada@yourcustomer.com",
+                      "status": "pending"
+                    }
+                  ],
+                  "domain_id": "dom_xyz789",
+                  "enabled": true,
+                  "id": "fwr_abc123",
+                  "local_part": "support",
+                  "object": "forwarding_rule",
+                  "updated_at": "2027-01-08T10:00:00.000Z"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ForwardingRule"
+                }
+              }
+            },
+            "description": "The updated rule"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad request - check your payload"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key (code invalid_api_key or missing_api_key)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified (code domain_not_verified) or insufficient permissions (code missing_scope or key_restricted)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict - the resource already exists or changed meanwhile"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The request is well formed but cannot be carried out in the current state, for example an unpublished template"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period in the Retry-After header when present. code says which limit, such as rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Update a forwarding rule",
+        "tags": [
+          "Domains"
+        ],
+        "x-sdk-group": [
+          "domains",
+          "forwardingRules"
+        ],
+        "x-sdk-method": "update",
+        "x-unlaunched": true
+      }
+    },
+    "/v1/domains/{id}/forwarding-rules/{rule_id}/resend-confirmation": {
+      "post": {
+        "description": "Email the link again to each destination that has not confirmed: at most once an hour per address and 20 a day per team, never to an address that declined or is suppressed. Not in Resend. Requires the domain:write and email:send scopes, a team owner or admin, and a key without inbox, domain, recipient or send limits.",
+        "operationId": "resendForwardingConfirmation",
+        "parameters": [
+          {
+            "description": "The domain ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The forwarding rule ID",
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "email": "ada@yourcustomer.com",
+                      "result": "sent"
+                    }
+                  ],
+                  "object": "list"
+                },
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "properties": {
+                          "email": {
+                            "type": "string"
+                          },
+                          "result": {
+                            "enum": [
+                              "sent",
+                              "confirmed",
+                              "declined",
+                              "too_soon",
+                              "limited",
+                              "suppressed",
+                              "unavailable",
+                              "missing"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "object": {
+                      "example": "list",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "What happened for each destination"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key (code invalid_api_key or missing_api_key)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified (code domain_not_verified) or insufficient permissions (code missing_scope or key_restricted)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period in the Retry-After header when present. code says which limit, such as rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Resend forwarding confirmation links",
+        "tags": [
+          "Domains"
+        ],
+        "x-sdk-group": [
+          "domains",
+          "forwardingRules",
+          "resendConfirmation"
+        ],
+        "x-sdk-method": "resend",
+        "x-unlaunched": true
       }
     },
     "/v1/domains/{id}/verify": {
@@ -38384,6 +40544,16 @@
             "schema": {
               "default": 50,
               "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "1-based page number. has_more says if a next page exists.",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
               "minimum": 1,
               "type": "integer"
             }

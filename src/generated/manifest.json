@@ -2,8 +2,8 @@
   "manifestVersion": 1,
   "specTitle": "SMTPfast API",
   "specVersion": "1.0.0",
-  "specHash": "d62c4e85021c6ec0f10091b1fdcf23a732bb799df4cf1bf0153c99e5477083e5",
-  "operationCount": 219,
+  "specHash": "25f771cc3f3ffaa2cdc1b158bd479ad183e02f5cd9bbb88cf755bb6b5c452fc6",
+  "operationCount": 230,
   "groups": [
     {
       "name": "account",
@@ -48,6 +48,10 @@
     {
       "name": "deliverability",
       "description": "Email sending analytics and metrics"
+    },
+    {
+      "name": "dmarc",
+      "description": "Manage and verify sending domains, and the custom link domains under them"
     },
     {
       "name": "domains",
@@ -1830,7 +1834,7 @@
       "group": "broadcasts",
       "command": "create",
       "summary": "Create a broadcast draft",
-      "description": "Create a broadcast campaign draft. Broadcasts can be edited while draft or scheduled, and must include an unsubscribe token before sending.",
+      "description": "Create a broadcast campaign draft. Broadcasts can be edited while draft or scheduled, and must include an unsubscribe token before sending. With send: true or scheduled_at, the draft is also sent or scheduled in the same call, and the response adds recipients and skipped.",
       "tags": [
         "Broadcasts"
       ],
@@ -1924,6 +1928,15 @@
             "nullable": true
           },
           {
+            "name": "scheduled_at",
+            "flag": "scheduled-at",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "Only on create (PATCH ignores it). Schedule the new broadcast, up to 30 days ahead: ISO 8601 or plain English such as \"in 2 hours\" or \"tomorrow at 9am Europe/Sofia\" (UTC unless a zone or offset is given). It schedules even without send. Unreadable text is a 400, and the draft is still saved.",
+            "example": "2026-05-03T08:00:00.000Z"
+          },
+          {
             "name": "segment_id",
             "flag": "segment-id",
             "in": "body",
@@ -1931,6 +1944,15 @@
             "required": false,
             "description": "Required when audience is segment",
             "example": "clx_segment123"
+          },
+          {
+            "name": "send",
+            "flag": "send",
+            "in": "body",
+            "type": "boolean",
+            "required": false,
+            "description": "Only on create (PATCH ignores it). true sends the new broadcast at once, as POST /v1/broadcasts/{id}/send does. A key with inbox, recipient, send or domain limits gets 403 key_restricted and nothing is saved. Otherwise the draft is saved first: if the send is refused, the error comes back and the draft stays.",
+            "default": false
           },
           {
             "name": "send_over_minutes",
@@ -2047,7 +2069,22 @@
       ],
       "queryParams": [],
       "headerParams": [],
-      "body": null
+      "body": {
+        "required": false,
+        "contentType": "application/json",
+        "type": "object",
+        "fields": [
+          {
+            "name": "name",
+            "flag": "name",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "Name for the copy. It is trimmed, and cut to 200 characters if longer. Left out, empty or not a string: the original's name with \" (copy)\" appended.",
+            "example": "June product update"
+          }
+        ]
+      }
     },
     {
       "operationId": "getBroadcast",
@@ -2100,6 +2137,24 @@
             "all"
           ],
           "default": "false"
+        },
+        {
+          "name": "limit",
+          "flag": "limit",
+          "in": "query",
+          "type": "integer",
+          "required": false,
+          "description": "Page size. A value outside 1 to 100 is moved to the nearest end; one that is not a number gives the default.",
+          "default": 50
+        },
+        {
+          "name": "page",
+          "flag": "page",
+          "in": "query",
+          "type": "integer",
+          "required": false,
+          "description": "1-based page number. This list pages by offset, not by after/before cursors: has_more says if a next page exists, and filtered_total counts every match.",
+          "default": 1
         },
         {
           "name": "q",
@@ -2449,6 +2504,15 @@
             "nullable": true
           },
           {
+            "name": "scheduled_at",
+            "flag": "scheduled-at",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "Only on create (PATCH ignores it). Schedule the new broadcast, up to 30 days ahead: ISO 8601 or plain English such as \"in 2 hours\" or \"tomorrow at 9am Europe/Sofia\" (UTC unless a zone or offset is given). It schedules even without send. Unreadable text is a 400, and the draft is still saved.",
+            "example": "2026-05-03T08:00:00.000Z"
+          },
+          {
             "name": "segment_id",
             "flag": "segment-id",
             "in": "body",
@@ -2456,6 +2520,15 @@
             "required": false,
             "description": "Required when audience is segment",
             "example": "clx_segment123"
+          },
+          {
+            "name": "send",
+            "flag": "send",
+            "in": "body",
+            "type": "boolean",
+            "required": false,
+            "description": "Only on create (PATCH ignores it). true sends the new broadcast at once, as POST /v1/broadcasts/{id}/send does. A key with inbox, recipient, send or domain limits gets 403 key_restricted and nothing is saved. Otherwise the draft is saved first: if the send is refused, the error comes back and the draft stays.",
+            "default": false
           },
           {
             "name": "send_over_minutes",
@@ -3824,6 +3897,163 @@
       "body": null
     },
     {
+      "operationId": "createDmarcDomain",
+      "method": "POST",
+      "path": "/v1/dmarc/domains",
+      "group": "dmarc",
+      "command": "create-domain",
+      "summary": "Monitor a domain's DMARC reports",
+      "description": "Start monitoring a domain you control; it does not have to be a sending domain. The answer has report_address and dns_record: publish dns_record.value at dns_record.name (it keeps your current record and adds the address to rua). The domain connects when the record lists the address; the first reports arrive within a day or two, as receivers send them daily. 400 with code invalid_domain for anything but a public domain name. 409 with code dmarc_domain_exists when the team already monitors it. 402 with code dmarc_domain_limit_reached and allowance when the plan's domains are used: Free 1, Starter 2, Growth 10, Scale 25. 429 with code rate_limited after 20 in an hour. Owners and admins only. Available to teams with DMARC monitoring enabled; other teams get 404. A key limited to inboxes or to one sending domain gets 403 key_restricted. Requires the domain:write scope.",
+      "tags": [
+        "Domains"
+      ],
+      "pathParams": [],
+      "queryParams": [],
+      "headerParams": [],
+      "body": {
+        "required": true,
+        "contentType": "application/json",
+        "type": "object",
+        "fields": [
+          {
+            "name": "domain",
+            "flag": "domain",
+            "in": "body",
+            "type": "string",
+            "required": true,
+            "description": "The domain whose From addresses the reports cover, such as your company domain or a subdomain with its own DMARC record.",
+            "example": "example.com"
+          }
+        ]
+      }
+    },
+    {
+      "operationId": "deleteDmarcDomain",
+      "method": "DELETE",
+      "path": "/v1/dmarc/domains/{id}",
+      "group": "dmarc",
+      "command": "delete-domain",
+      "summary": "Stop monitoring a domain",
+      "description": "Stop monitoring the domain and delete its reports and totals. Also remove report_address from the domain's DMARC record: until you do, receivers keep sending reports, which SMTPfast drops. Owners and admins only. Available to teams with DMARC monitoring enabled; other teams get 404. A key limited to inboxes or to one sending domain gets 403 key_restricted. Requires the domain:write scope.",
+      "tags": [
+        "Domains"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The monitored domain's id"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "listDmarcDomainSources",
+      "method": "GET",
+      "path": "/v1/dmarc/domains/{id}/sources",
+      "group": "dmarc",
+      "command": "domain-sources",
+      "summary": "List who sends as a domain",
+      "description": "Every IP address the receivers' aggregate reports saw sending as the domain between from and to (UTC days, both included; the last 30 days by default), most messages first, with DMARC, DKIM and SPF results. History goes back 30 days on Free and 395 days on paid plans; from is moved up to that, and the answer says which days it counted. Page with limit and page. 400 with code invalid_date for a date that is not YYYY-MM-DD, or from after to. Available to teams with DMARC monitoring enabled; other teams get 404. A key limited to inboxes or to one sending domain gets 403 key_restricted. Requires the domain:read scope.",
+      "tags": [
+        "Domains"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The monitored domain's id"
+        }
+      ],
+      "queryParams": [
+        {
+          "name": "from",
+          "flag": "from",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "First UTC day, YYYY-MM-DD. Default: 29 days before to."
+        },
+        {
+          "name": "limit",
+          "flag": "limit",
+          "in": "query",
+          "type": "integer",
+          "required": false,
+          "description": "Sources per page.",
+          "default": 50
+        },
+        {
+          "name": "page",
+          "flag": "page",
+          "in": "query",
+          "type": "integer",
+          "required": false,
+          "description": "Page number.",
+          "default": 1
+        },
+        {
+          "name": "to",
+          "flag": "to",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "Last UTC day, YYYY-MM-DD. Default: today."
+        }
+      ],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "listDmarcDomains",
+      "method": "GET",
+      "path": "/v1/dmarc/domains",
+      "group": "dmarc",
+      "command": "domains",
+      "summary": "List DMARC monitored domains",
+      "description": "The team's monitored domains, oldest first, each with its status and the DMARC record that connects it, and allowance: how many the plan monitors and how many are used. Available to teams with DMARC monitoring enabled; other teams get 404. A key limited to inboxes or to one sending domain gets 403 key_restricted. Requires the domain:read scope.",
+      "tags": [
+        "Domains"
+      ],
+      "pathParams": [],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "getDmarcDomain",
+      "method": "GET",
+      "path": "/v1/dmarc/domains/{id}",
+      "group": "dmarc",
+      "command": "get-domain",
+      "summary": "Get a DMARC monitored domain",
+      "description": "One monitored domain: its status, report_address, the record to publish and the policy found at the last check. Available to teams with DMARC monitoring enabled; other teams get 404. A key limited to inboxes or to one sending domain gets 403 key_restricted. Requires the domain:read scope.",
+      "tags": [
+        "Domains"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The monitored domain's id"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
       "operationId": "addDomain",
       "method": "POST",
       "path": "/v1/domains",
@@ -3961,6 +4191,62 @@
       "body": null
     },
     {
+      "operationId": "createForwardingRule",
+      "method": "POST",
+      "path": "/v1/domains/{id}/forwarding-rules",
+      "group": "domains",
+      "command": "create-forwarding-rule",
+      "summary": "Create a forwarding rule",
+      "description": "Forward mail received at one address of the domain (or every address) to up to 5 destinations. Each destination is emailed a link for this rule's address, and nothing is forwarded to it until its owner confirms; a new rule or a changed local part asks again. A forward is a new email from the receiving address (or the same local part on a verified parent domain), with the original sender in Reply-To and a link that stops forwarding to the destination, and costs one email credit. Messages already forwarded by SMTPfast, quarantined, not passed by the spam scan, or whose From is not authenticated (DMARC PASS, or without a DMARC policy an SPF PASS for an envelope sender in the From domain; a sender with DKIM alone and no DMARC record is not forwarded) are not forwarded, and one message is forwarded at most 5 times. Not in Resend. Requires the domain:write and email:send scopes, a team owner or admin, and a key without inbox, domain, recipient or send limits.",
+      "tags": [
+        "Domains"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The domain ID"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": {
+        "required": true,
+        "contentType": "application/json",
+        "type": "object",
+        "fields": [
+          {
+            "name": "destinations",
+            "flag": "destinations",
+            "in": "body",
+            "type": "array",
+            "required": true,
+            "items": "string",
+            "description": "The full list. A destination on a domain that receives mail on SMTPfast is refused."
+          },
+          {
+            "name": "enabled",
+            "flag": "enabled",
+            "in": "body",
+            "type": "boolean",
+            "required": false,
+            "default": true
+          },
+          {
+            "name": "local_part",
+            "flag": "local-part",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "The part before the @; empty or * for every address on the domain"
+          }
+        ]
+      }
+    },
+    {
       "operationId": "deleteDomain",
       "method": "DELETE",
       "path": "/v1/domains/{id}",
@@ -3968,6 +4254,64 @@
       "command": "delete",
       "summary": "Delete a domain",
       "description": "Resend-compatible. Removes the domain and its sending identity at the provider. Mail from it stops at once. 502 when the provider could not remove it (code failover_replica_cleanup_failed when its failover copy could not go first); nothing is deleted then, so retry. Requires the domain:write scope and an owner or admin.",
+      "tags": [
+        "Domains"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The domain ID"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "deleteForwardingRule",
+      "method": "DELETE",
+      "path": "/v1/domains/{id}/forwarding-rules/{rule_id}",
+      "group": "domains",
+      "command": "delete-forwarding-rule",
+      "summary": "Delete a forwarding rule",
+      "description": "Not in Resend. Requires the domain:write and email:send scopes, a team owner or admin, and a key without inbox, domain, recipient or send limits.",
+      "tags": [
+        "Domains"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The domain ID"
+        },
+        {
+          "name": "rule_id",
+          "flag": "rule-id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The forwarding rule ID"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "listForwardingRules",
+      "method": "GET",
+      "path": "/v1/domains/{id}/forwarding-rules",
+      "group": "domains",
+      "command": "forwarding-rules",
+      "summary": "List forwarding rules",
+      "description": "The forwarding rules of a receiving domain, each with its destinations and whether they confirmed. Not in Resend. Requires the domain:read scope.",
       "tags": [
         "Domains"
       ],
@@ -4011,6 +4355,39 @@
       "body": null
     },
     {
+      "operationId": "getForwardingRule",
+      "method": "GET",
+      "path": "/v1/domains/{id}/forwarding-rules/{rule_id}",
+      "group": "domains",
+      "command": "get-forwarding-rule",
+      "summary": "Get a forwarding rule",
+      "description": "Not in Resend. Requires the domain:read scope.",
+      "tags": [
+        "Domains"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The domain ID"
+        },
+        {
+          "name": "rule_id",
+          "flag": "rule-id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The forwarding rule ID"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
       "operationId": "listDomains",
       "method": "GET",
       "path": "/v1/domains",
@@ -4022,6 +4399,39 @@
         "Domains"
       ],
       "pathParams": [],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
+      "operationId": "resendForwardingConfirmation",
+      "method": "POST",
+      "path": "/v1/domains/{id}/forwarding-rules/{rule_id}/resend-confirmation",
+      "group": "domains",
+      "command": "resend-forwarding-confirmation",
+      "summary": "Resend forwarding confirmation links",
+      "description": "Email the link again to each destination that has not confirmed: at most once an hour per address and 20 a day per team, never to an address that declined or is suppressed. Not in Resend. Requires the domain:write and email:send scopes, a team owner or admin, and a key without inbox, domain, recipient or send limits.",
+      "tags": [
+        "Domains"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The domain ID"
+        },
+        {
+          "name": "rule_id",
+          "flag": "rule-id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The forwarding rule ID"
+        }
+      ],
       "queryParams": [],
       "headerParams": [],
       "body": null
@@ -4075,6 +4485,70 @@
       "queryParams": [],
       "headerParams": [],
       "body": null
+    },
+    {
+      "operationId": "updateForwardingRule",
+      "method": "PATCH",
+      "path": "/v1/domains/{id}/forwarding-rules/{rule_id}",
+      "group": "domains",
+      "command": "update-forwarding-rule",
+      "summary": "Update a forwarding rule",
+      "description": "Change the local part, replace the destinations or pause the rule. New destinations, and every destination when the local part changes, are emailed a link to confirm. Not in Resend. Requires the domain:write and email:send scopes, a team owner or admin, and a key without inbox, domain, recipient or send limits.",
+      "tags": [
+        "Domains"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The domain ID"
+        },
+        {
+          "name": "rule_id",
+          "flag": "rule-id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The forwarding rule ID"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": {
+        "required": true,
+        "contentType": "application/json",
+        "type": "object",
+        "fields": [
+          {
+            "name": "destinations",
+            "flag": "destinations",
+            "in": "body",
+            "type": "array",
+            "required": false,
+            "items": "string",
+            "description": "The full list. A destination on a domain that receives mail on SMTPfast is refused."
+          },
+          {
+            "name": "enabled",
+            "flag": "enabled",
+            "in": "body",
+            "type": "boolean",
+            "required": false,
+            "default": true
+          },
+          {
+            "name": "local_part",
+            "flag": "local-part",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "The part before the @; empty or * for every address on the domain"
+          }
+        ]
+      }
     },
     {
       "operationId": "updateDomainReceiving",
@@ -4556,7 +5030,7 @@
             "in": "body",
             "type": "object",
             "required": false,
-            "description": "Custom headers, e.g. X-Entity-Ref-ID",
+            "description": "Custom headers, e.g. X-Entity-Ref-ID. Names are case-insensitive: two keys that differ only in letter case (OTP-Token and otp-token) are a 400. One-time-code emails can pass OTP-Token (https://datatracker.ietf.org/doc/draft-goto-otp-token/); no mail client reads it yet.",
             "example": "{\"X-Entity-Ref-ID\":\"abc-123\"}"
           },
           {
@@ -8601,6 +9075,15 @@
           "required": false,
           "description": "Number of suppressions to return",
           "default": 50
+        },
+        {
+          "name": "page",
+          "flag": "page",
+          "in": "query",
+          "type": "integer",
+          "required": false,
+          "description": "1-based page number. has_more says if a next page exists.",
+          "default": 1
         },
         {
           "name": "q",

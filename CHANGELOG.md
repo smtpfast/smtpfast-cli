@@ -2,6 +2,32 @@
 
 All notable changes to the smtpfast CLI. The spec sync workflow adds an entry for each release it publishes.
 
+## [0.34.0] - 2026-12-26
+
+Updated from the live API spec.
+
+### New commands
+
+- `smtpfast dmarc create-domain` (POST /v1/dmarc/domains): Monitor a domain's DMARC reports
+- `smtpfast dmarc delete-domain` (DELETE /v1/dmarc/domains/{id}): Stop monitoring a domain
+- `smtpfast dmarc domain-sources` (GET /v1/dmarc/domains/{id}/sources): List who sends as a domain
+- `smtpfast dmarc domains` (GET /v1/dmarc/domains): List DMARC monitored domains
+- `smtpfast dmarc get-domain` (GET /v1/dmarc/domains/{id}): Get a DMARC monitored domain
+- `smtpfast domains create-forwarding-rule` (POST /v1/domains/{id}/forwarding-rules): Create a forwarding rule
+- `smtpfast domains delete-forwarding-rule` (DELETE /v1/domains/{id}/forwarding-rules/{rule_id}): Delete a forwarding rule
+- `smtpfast domains forwarding-rules` (GET /v1/domains/{id}/forwarding-rules): List forwarding rules
+- `smtpfast domains get-forwarding-rule` (GET /v1/domains/{id}/forwarding-rules/{rule_id}): Get a forwarding rule
+- `smtpfast domains resend-forwarding-confirmation` (POST /v1/domains/{id}/forwarding-rules/{rule_id}/resend-confirmation): Resend forwarding confirmation links
+- `smtpfast domains update-forwarding-rule` (PATCH /v1/domains/{id}/forwarding-rules/{rule_id}): Update a forwarding rule
+
+### Changed commands
+
+- `smtpfast broadcasts create`: new flags --scheduled-at, --send
+- `smtpfast broadcasts duplicate`: new flags --name
+- `smtpfast broadcasts list`: new flags --limit, --page
+- `smtpfast broadcasts update`: new flags --scheduled-at, --send
+- `smtpfast suppressions list`: new flags --page
+
 ## [0.33.0] - 2026-12-25
 
 Updated from the live API spec.
