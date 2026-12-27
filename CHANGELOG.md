@@ -2,6 +2,19 @@
 
 All notable changes to the smtpfast CLI. The spec sync workflow adds an entry for each release it publishes.
 
+## [0.35.0] - 2026-12-27
+
+Updated from the live API spec.
+
+### New commands
+
+- `smtpfast received get-attachment-text` (GET /v1/emails/receiving/{id}/attachments/{attachment_id}/text): Get the text of an attachment
+
+### Changed commands
+
+- `smtpfast api-keys create`: new flags --preset
+- `smtpfast received list`: new flags --since
+
 ## [0.34.0] - 2026-12-26
 
 Updated from the live API spec.
