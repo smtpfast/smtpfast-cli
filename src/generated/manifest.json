@@ -2,8 +2,8 @@
   "manifestVersion": 1,
   "specTitle": "SMTPfast API",
   "specVersion": "1.0.0",
-  "specHash": "808db49b4cf8b22b151e644bc7bcb70ef308be855f86470bece6ff631271e33d",
-  "operationCount": 231,
+  "specHash": "3e112a6cb219a6564c706cad07db2fc4179d4f804f27bfe380ece718daa356b2",
+  "operationCount": 232,
   "groups": [
     {
       "name": "account",
@@ -1931,6 +1931,15 @@
             "nullable": true
           },
           {
+            "name": "public_page",
+            "flag": "public-page",
+            "in": "body",
+            "type": "boolean",
+            "required": false,
+            "description": "Not in Resend. Give the broadcast a public web page once it is sent: the content as sent, with merge tags rendered for no contact (their fallbacks or nothing), and no tracking pixel, click redirects or unsubscribe links. {{view_online_url}} in the body links to it. On update, public_page alone also works on a sent broadcast and never cancels a schedule.",
+            "default": false
+          },
+          {
             "name": "reply_to",
             "flag": "reply-to",
             "in": "body",
@@ -2505,6 +2514,15 @@
             "required": false,
             "description": "The inbox preview line. On update, null leaves it as it is; send \"\" to clear it. With a design, it is rendered into the HTML.",
             "nullable": true
+          },
+          {
+            "name": "public_page",
+            "flag": "public-page",
+            "in": "body",
+            "type": "boolean",
+            "required": false,
+            "description": "Not in Resend. Give the broadcast a public web page once it is sent: the content as sent, with merge tags rendered for no contact (their fallbacks or nothing), and no tracking pixel, click redirects or unsubscribe links. {{view_online_url}} in the body links to it. On update, public_page alone also works on a sent broadcast and never cancels a schedule.",
+            "default": false
           },
           {
             "name": "reply_to",
@@ -3444,6 +3462,22 @@
       "pathParams": [],
       "queryParams": [
         {
+          "name": "after",
+          "flag": "after",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "The contact id after which to retrieve more contacts: the last id of the previous page. Not returned in the list. Use either after or before, not both. A page read with a cursor has no counts."
+        },
+        {
+          "name": "before",
+          "flag": "before",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "The contact id before which to retrieve more contacts. Not returned in the list. Use either after or before, not both."
+        },
+        {
           "name": "disposable",
           "flag": "disposable",
           "in": "query",
@@ -3466,7 +3500,7 @@
           "in": "query",
           "type": "integer",
           "required": false,
-          "description": "Page number, starting at 1",
+          "description": "Deprecated: page with after instead, which costs the same on every page. Still accepted, and ignored when after or before is set. A request without after or before carries the counts.",
           "default": 1
         },
         {
@@ -4966,6 +5000,62 @@
       "body": null
     },
     {
+      "operationId": "reviewEmail",
+      "method": "POST",
+      "path": "/v1/emails/review",
+      "group": "emails",
+      "command": "review",
+      "summary": "Review an email before you send it",
+      "description": "Run the spam checker's content checks on a draft and get AI suggestions for its wording and structure plus up to 3 subject lines. A review uses 5 prepaid email credits once the AI pass runs, whatever it answers. When the model is certainly not reached (an email refused before it, the daily AI budget used up, or the AI provider refusing the request) the credits are refunded and credits_used is 0. A timeout or dropped connection may still be billed by the provider, so it stays charged; credits_used always says what was charged. Without enough credits the answer is 402 and nothing runs. Emails that look like phishing, such as asking for passwords or payment details, get ai.status refused and no rewrites. Each team has a daily share of the AI budget, and all teams share a daily total; when either is used up, ai.status is limited until 00:00 UTC. After 100 refunded reviews in a UTC day the answer is 429 (code daily_review_limit) until midnight UTC. The subject and body go to the model for this request only; SMTPfast stores neither, and request logs keep only their size. Paid plans only (403 otherwise). Each team may send 60 reviews a minute (429 with Retry-After). Requests over 100 KB get 413. Retries are charged again: there is no Idempotency-Key. Requires the email:send scope and a key without inbox, recipient, send or domain limits. Teams without the feature get 404.",
+      "tags": [
+        "Emails"
+      ],
+      "pathParams": [],
+      "queryParams": [],
+      "headerParams": [],
+      "body": {
+        "required": true,
+        "contentType": "application/json",
+        "type": "object",
+        "fields": [
+          {
+            "name": "html",
+            "flag": "html",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "HTML body. Tags are stripped before the AI pass. html or text, or a subject, is required.",
+            "example": "<p>Hi Ada, your order 1042 has shipped.</p>"
+          },
+          {
+            "name": "marketing",
+            "flag": "marketing",
+            "in": "body",
+            "type": "boolean",
+            "required": false,
+            "description": "true for marketing or bulk email, which gets the stricter checks",
+            "default": false
+          },
+          {
+            "name": "subject",
+            "flag": "subject",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "example": "Your order has shipped"
+          },
+          {
+            "name": "text",
+            "flag": "text",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "Plain-text body, used when html is empty."
+          }
+        ]
+      }
+    },
+    {
       "operationId": "sendEmail",
       "method": "POST",
       "path": "/v1/emails",
@@ -5032,7 +5122,7 @@
             "in": "body",
             "type": "string",
             "required": false,
-            "description": "Sender on a verified domain. For POST /v1/emails only, teams with the test sender enabled can use onboarding@test.smtpfa.st for verified team addresses only (including Cc, Bcc and reply_to). No attachments, custom routing headers or tracking. Limits per UTC day are 10 recipients per team and 500 platform-wide.",
+            "description": "Sender on a verified domain. For POST /v1/emails only, any team can use onboarding@test.smtpfa.st for verified team addresses only (including Cc, Bcc and reply_to). No attachments, custom routing headers or tracking. Limits per UTC day are 10 recipients per team and 500 platform-wide.",
             "example": "hello@yourapp.com"
           },
           {
@@ -8666,6 +8756,22 @@
       ],
       "queryParams": [
         {
+          "name": "after",
+          "flag": "after",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "The contact id after which to retrieve more contacts: the last id of the previous page. Not returned in the list. Use either after or before, not both. A page read with a cursor has no counts."
+        },
+        {
+          "name": "before",
+          "flag": "before",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "The contact id before which to retrieve more contacts. Not returned in the list. Use either after or before, not both."
+        },
+        {
           "name": "limit",
           "flag": "limit",
           "in": "query",
@@ -8680,7 +8786,7 @@
           "in": "query",
           "type": "integer",
           "required": false,
-          "description": "Page number for pagination",
+          "description": "Deprecated: page with after instead, which costs the same on every page. Still accepted, and ignored when after or before is set. A request without after or before carries the counts.",
           "default": 1
         }
       ],
@@ -9120,6 +9226,22 @@
       "pathParams": [],
       "queryParams": [
         {
+          "name": "after",
+          "flag": "after",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "The suppression id after which to retrieve more suppressions: the last id of the previous page. Not returned in the list. Use either after or before, not both. A page read with a cursor has no counts."
+        },
+        {
+          "name": "before",
+          "flag": "before",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "The suppression id before which to retrieve more suppressions. Not returned in the list. Use either after or before, not both."
+        },
+        {
           "name": "limit",
           "flag": "limit",
           "in": "query",
@@ -9134,7 +9256,7 @@
           "in": "query",
           "type": "integer",
           "required": false,
-          "description": "1-based page number. has_more says if a next page exists.",
+          "description": "Deprecated: page with after instead, which costs the same on every page. Still accepted, and ignored when after or before is set. A request without after or before carries the counts.",
           "default": 1
         },
         {

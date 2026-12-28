@@ -2,6 +2,22 @@
 
 All notable changes to the smtpfast CLI. The spec sync workflow adds an entry for each release it publishes.
 
+## [0.36.0] - 2026-12-28
+
+Updated from the live API spec.
+
+### New commands
+
+- `smtpfast emails review` (POST /v1/emails/review): Review an email before you send it
+
+### Changed commands
+
+- `smtpfast broadcasts create`: new flags --public-page
+- `smtpfast broadcasts update`: new flags --public-page
+- `smtpfast contacts list`: new flags --after, --before
+- `smtpfast segments contacts`: new flags --after, --before
+- `smtpfast suppressions list`: new flags --after, --before
+
 ## [0.35.0] - 2026-12-27
 
 Updated from the live API spec.

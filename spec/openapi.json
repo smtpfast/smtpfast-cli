@@ -2599,6 +2599,19 @@
               "null"
             ]
           },
+          "public_page": {
+            "description": "Not in Resend. Whether the broadcast has a public web page once it is sent.",
+            "example": false,
+            "type": "boolean"
+          },
+          "public_url": {
+            "description": "Not in Resend. The public web page's address while public_page is on. It answers 404 until the broadcast is sent.",
+            "format": "uri",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "queued_at": {
             "format": "date-time",
             "type": [
@@ -3539,6 +3552,7 @@
             "type": "string"
           },
           "page": {
+            "description": "This and the counts below are not on a page read with after or before",
             "example": 1,
             "type": "integer"
           },
@@ -4091,6 +4105,11 @@
               "string",
               "null"
             ]
+          },
+          "public_page": {
+            "default": false,
+            "description": "Not in Resend. Give the broadcast a public web page once it is sent: the content as sent, with merge tags rendered for no contact (their fallbacks or nothing), and no tracking pixel, click redirects or unsubscribe links. {{view_online_url}} in the body links to it. On update, public_page alone also works on a sent broadcast and never cancels a schedule.",
+            "type": "boolean"
           },
           "reply_to": {
             "format": "email",
@@ -7336,6 +7355,132 @@
           "limit",
           "total",
           "has_more"
+        ],
+        "type": "object"
+      },
+      "EmailReview": {
+        "properties": {
+          "ai": {
+            "description": "The AI pass. Only ok has suggestions.",
+            "oneOf": [
+              {
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "ok"
+                    ],
+                    "type": "string"
+                  },
+                  "subjects": {
+                    "description": "Subject lines to try",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 3,
+                    "type": "array"
+                  },
+                  "suggestions": {
+                    "description": "Edits to wording and structure",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 5,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "status",
+                  "suggestions",
+                  "subjects"
+                ],
+                "type": "object"
+              },
+              {
+                "properties": {
+                  "message": {
+                    "description": "Why there are no suggestions",
+                    "type": "string"
+                  },
+                  "status": {
+                    "description": "refused: the email looks like phishing. limited: the daily AI budget is used up until 00:00 UTC. unavailable: the model gave no usable answer.",
+                    "enum": [
+                      "refused",
+                      "limited",
+                      "unavailable"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "status",
+                  "message"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "credits_used": {
+            "description": "5 once the AI pass ran or may have been billed, 0 when the credits were refunded",
+            "enum": [
+              0,
+              5
+            ],
+            "type": "integer"
+          },
+          "findings": {
+            "items": {
+              "properties": {
+                "detail": {
+                  "type": "string"
+                },
+                "severity": {
+                  "enum": [
+                    "high",
+                    "medium",
+                    "low"
+                  ],
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "detail",
+                "severity"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "flags": {
+            "description": "Spam pattern flags the send-time check would raise, such as suspicious-link:<host>",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "object": {
+            "enum": [
+              "email_review"
+            ],
+            "type": "string"
+          },
+          "score": {
+            "description": "The content score of the spam checker: 100 with no findings",
+            "maximum": 100,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "object",
+          "score",
+          "findings",
+          "flags",
+          "ai",
+          "credits_used"
         ],
         "type": "object"
       },
@@ -11129,6 +11274,7 @@
             "type": "string"
           },
           "page": {
+            "description": "1 on a page read with after or before",
             "example": 1,
             "type": "integer"
           },
@@ -11154,7 +11300,7 @@
             "type": "object"
           },
           "total": {
-            "description": "Contacts in the segment",
+            "description": "Contacts in the segment. Not on a page read with after or before",
             "example": 128,
             "type": "integer"
           }
@@ -11514,7 +11660,7 @@
             ]
           },
           "from": {
-            "description": "Sender on a verified domain. For POST /v1/emails only, teams with the test sender enabled can use onboarding@test.smtpfa.st for verified team addresses only (including Cc, Bcc and reply_to). No attachments, custom routing headers or tracking. Limits per UTC day are 10 recipients per team and 500 platform-wide.",
+            "description": "Sender on a verified domain. For POST /v1/emails only, any team can use onboarding@test.smtpfa.st for verified team addresses only (including Cc, Bcc and reply_to). No attachments, custom routing headers or tracking. Limits per UTC day are 10 recipients per team and 500 platform-wide.",
             "example": "hello@yourapp.com",
             "format": "email",
             "type": "string"
@@ -12324,6 +12470,7 @@
             "type": "string"
           },
           "page": {
+            "description": "This and the counts below are not on a page read with after or before",
             "example": 1,
             "type": "integer"
           },
@@ -23853,7 +24000,24 @@
             }
           },
           {
-            "description": "Page number, starting at 1",
+            "description": "The contact id after which to retrieve more contacts: the last id of the previous page. Not returned in the list. Use either after or before, not both. A page read with a cursor has no counts.",
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The contact id before which to retrieve more contacts. Not returned in the list. Use either after or before, not both.",
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "deprecated": true,
+            "description": "Deprecated: page with after instead, which costs the same on every page. Still accepted, and ignored when after or before is set. A request without after or before carries the counts.",
             "in": "query",
             "name": "page",
             "schema": {
@@ -23873,6 +24037,20 @@
               }
             },
             "description": "List of contacts"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "invalid_cursor",
+                  "error": "after and before take the id of an item in this list"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad request: after and before together, or code invalid_cursor when after or before is not the id of an item in this list"
           },
           "401": {
             "content": {
@@ -28322,8 +28500,7 @@
           "domains",
           "forwardingRules"
         ],
-        "x-sdk-method": "list",
-        "x-unlaunched": true
+        "x-sdk-method": "list"
       },
       "post": {
         "description": "Forward mail received at one address of the domain (or every address) to up to 5 destinations. Each destination is emailed a link for this rule's address, and nothing is forwarded to it until its owner confirms; a new rule or a changed local part asks again. A forward is a new email from the receiving address (or the same local part on a verified parent domain), with the original sender in Reply-To and a link that stops forwarding to the destination, and costs one email credit. Messages already forwarded by SMTPfast, quarantined, not passed by the spam scan, or whose From is not authenticated (DMARC PASS, or without a DMARC policy an SPF PASS for an envelope sender in the From domain; a sender with DKIM alone and no DMARC record is not forwarded) are not forwarded, and one message is forwarded at most 5 times. Not in Resend. Requires the domain:write and email:send scopes, a team owner or admin, and a key without inbox, domain, recipient or send limits.",
@@ -28496,8 +28673,7 @@
           "domains",
           "forwardingRules"
         ],
-        "x-sdk-method": "create",
-        "x-unlaunched": true
+        "x-sdk-method": "create"
       }
     },
     "/v1/domains/{id}/forwarding-rules/{rule_id}": {
@@ -28610,8 +28786,7 @@
           "domains",
           "forwardingRules"
         ],
-        "x-sdk-method": "delete",
-        "x-unlaunched": true
+        "x-sdk-method": "delete"
       },
       "get": {
         "description": "Not in Resend. Requires the domain:read scope.",
@@ -28723,8 +28898,7 @@
           "domains",
           "forwardingRules"
         ],
-        "x-sdk-method": "get",
-        "x-unlaunched": true
+        "x-sdk-method": "get"
       },
       "patch": {
         "description": "Change the local part, replace the destinations or pause the rule. New destinations, and every destination when the local part changes, are emailed a link to confirm. Not in Resend. Requires the domain:write and email:send scopes, a team owner or admin, and a key without inbox, domain, recipient or send limits.",
@@ -28904,8 +29078,7 @@
           "domains",
           "forwardingRules"
         ],
-        "x-sdk-method": "update",
-        "x-unlaunched": true
+        "x-sdk-method": "update"
       }
     },
     "/v1/domains/{id}/forwarding-rules/{rule_id}/resend-confirmation": {
@@ -29042,8 +29215,7 @@
           "forwardingRules",
           "resendConfirmation"
         ],
-        "x-sdk-method": "resend",
-        "x-unlaunched": true
+        "x-sdk-method": "resend"
       }
     },
     "/v1/domains/{id}/verify": {
@@ -31292,6 +31464,191 @@
           "receiving"
         ],
         "x-sdk-method": "reply"
+      }
+    },
+    "/v1/emails/review": {
+      "post": {
+        "description": "Run the spam checker's content checks on a draft and get AI suggestions for its wording and structure plus up to 3 subject lines. A review uses 5 prepaid email credits once the AI pass runs, whatever it answers. When the model is certainly not reached (an email refused before it, the daily AI budget used up, or the AI provider refusing the request) the credits are refunded and credits_used is 0. A timeout or dropped connection may still be billed by the provider, so it stays charged; credits_used always says what was charged. Without enough credits the answer is 402 and nothing runs. Emails that look like phishing, such as asking for passwords or payment details, get ai.status refused and no rewrites. Each team has a daily share of the AI budget, and all teams share a daily total; when either is used up, ai.status is limited until 00:00 UTC. After 100 refunded reviews in a UTC day the answer is 429 (code daily_review_limit) until midnight UTC. The subject and body go to the model for this request only; SMTPfast stores neither, and request logs keep only their size. Paid plans only (403 otherwise). Each team may send 60 reviews a minute (429 with Retry-After). Requests over 100 KB get 413. Retries are charged again: there is no Idempotency-Key. Requires the email:send scope and a key without inbox, recipient, send or domain limits. Teams without the feature get 404.",
+        "operationId": "reviewEmail",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "html": {
+                    "description": "HTML body. Tags are stripped before the AI pass. html or text, or a subject, is required.",
+                    "example": "<p>Hi Ada, your order 1042 has shipped.</p>",
+                    "type": "string"
+                  },
+                  "marketing": {
+                    "default": false,
+                    "description": "true for marketing or bulk email, which gets the stricter checks",
+                    "type": "boolean"
+                  },
+                  "subject": {
+                    "example": "Your order has shipped",
+                    "type": "string"
+                  },
+                  "text": {
+                    "description": "Plain-text body, used when html is empty.",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "ai": {
+                    "status": "ok",
+                    "subjects": [
+                      "Your order 1042 has shipped",
+                      "Order 1042 is on its way"
+                    ],
+                    "suggestions": [
+                      "Put the order number in the first sentence.",
+                      "Replace the second link with a short line of text."
+                    ]
+                  },
+                  "credits_used": 5,
+                  "findings": [
+                    {
+                      "detail": "Emails with a high link count are harder for recipients to scan and can trigger provider scrutiny.",
+                      "severity": "medium",
+                      "title": "Too many links"
+                    }
+                  ],
+                  "flags": [],
+                  "object": "email_review",
+                  "score": 87
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/EmailReview"
+                }
+              }
+            },
+            "description": "The review"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad request - check your payload"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key (code invalid_api_key or missing_api_key)"
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "insufficient_credits"
+                      ],
+                      "type": "string"
+                    },
+                    "credit_balance": {
+                      "example": 0,
+                      "type": "integer"
+                    },
+                    "credits_needed": {
+                      "example": 5,
+                      "type": "integer"
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "credits_needed",
+                    "credit_balance"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The team has fewer email credits than a review uses. Nothing was charged."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified (code domain_not_verified) or insufficient permissions (code missing_scope or key_restricted)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Payload too large - over a size limit"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period in the Retry-After header when present. code says which limit, such as rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Review an email before you send it",
+        "tags": [
+          "Emails"
+        ],
+        "x-sdk-group": [
+          "emails"
+        ],
+        "x-sdk-method": "review"
       }
     },
     "/v1/emails/validate": {
@@ -40492,7 +40849,24 @@
             }
           },
           {
-            "description": "Page number for pagination",
+            "description": "The contact id after which to retrieve more contacts: the last id of the previous page. Not returned in the list. Use either after or before, not both. A page read with a cursor has no counts.",
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The contact id before which to retrieve more contacts. Not returned in the list. Use either after or before, not both.",
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "deprecated": true,
+            "description": "Deprecated: page with after instead, which costs the same on every page. Still accepted, and ignored when after or before is set. A request without after or before carries the counts.",
             "in": "query",
             "name": "page",
             "schema": {
@@ -40512,6 +40886,20 @@
               }
             },
             "description": "Contacts in the segment"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "invalid_cursor",
+                  "error": "after and before take the id of an item in this list"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad request: after and before together, or code invalid_cursor when after or before is not the id of an item in this list"
           },
           "401": {
             "content": {
@@ -40741,7 +41129,24 @@
             }
           },
           {
-            "description": "1-based page number. has_more says if a next page exists.",
+            "description": "The suppression id after which to retrieve more suppressions: the last id of the previous page. Not returned in the list. Use either after or before, not both. A page read with a cursor has no counts.",
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The suppression id before which to retrieve more suppressions. Not returned in the list. Use either after or before, not both.",
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "deprecated": true,
+            "description": "Deprecated: page with after instead, which costs the same on every page. Still accepted, and ignored when after or before is set. A request without after or before carries the counts.",
             "in": "query",
             "name": "page",
             "schema": {
@@ -40761,6 +41166,20 @@
               }
             },
             "description": "List of suppressions"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "invalid_cursor",
+                  "error": "after and before take the id of an item in this list"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad request: after and before together, or code invalid_cursor when after or before is not the id of an item in this list"
           },
           "401": {
             "content": {
