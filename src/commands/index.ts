@@ -2,6 +2,7 @@ import { apiCommand } from "./api.js";
 import { loginCommand, logoutCommand, profilesCommand, whoamiCommand } from "./auth.js";
 import { catalog } from "./catalog.js";
 import { completionCommand } from "./completion.js";
+import { domainsConnectCommand } from "./domains-connect.js";
 import { domainsVerifyCommand } from "./domains-verify.js";
 import { initCommand } from "./init.js";
 import { commandsCommand, versionCommand } from "./info.js";
@@ -23,6 +24,6 @@ catalog.top.push(
   completionCommand,
   versionCommand,
 );
-catalog.extensions.push(domainsVerifyCommand, logsTailCommand);
+catalog.extensions.push(domainsConnectCommand, domainsVerifyCommand, logsTailCommand);
 
 export { catalog };

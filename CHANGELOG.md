@@ -2,6 +2,12 @@
 
 All notable changes to the smtpfast CLI. The spec sync workflow adds an entry for each release it publishes.
 
+## [0.37.0] - 2026-12-29
+
+### New commands
+
+- `smtpfast domains connect <id-or-name>`: prints the one-click Domain Connect link that adds a domain's sending records on Cloudflare, or with `--inbound` its MX record for receiving. `--open` opens it in a browser. It takes the domain name or its id, and says clearly when the DNS is not on Cloudflare or there is nothing to add.
+
 ## [0.36.0] - 2026-12-28
 
 Updated from the live API spec.
