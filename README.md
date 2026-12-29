@@ -142,6 +142,15 @@ smtpfast domains verify acme.com --wait --timeout 30m
 
 `domains add` prints the DNS records to create. `domains verify --wait` checks the domain every 10 seconds and prints the DKIM, SPF, DMARC and MAIL FROM results until the domain is verified. It exits with code 1 if the timeout passes first. You can pass the domain name or its id.
 
+### Add the DNS records on Cloudflare in one click
+
+```sh
+smtpfast domains connect acme.com --open
+smtpfast domains connect acme.com --inbound    # the MX record for receiving
+```
+
+When the domain's DNS is on Cloudflare, `domains connect` prints a Domain Connect link. Open it (or pass `--open`), approve the change in Cloudflare, and the records are added for you. Nothing changes until you approve. It exits with code 1 when the DNS is somewhere else, when the domain is already verified, or with `--inbound`, when receiving is off or already works. `--json` prints the API response.
+
 ### Follow email events as they happen
 
 ```sh
@@ -202,7 +211,7 @@ smtpfast emails send --help    # one command
 smtpfast commands              # every command
 ```
 
-A few commands are written by hand for a smoother workflow: `send`, `domains verify --wait`, `logs tail` and `api`, plus `login`, `logout`, `whoami` and `profiles`. They call the same API.
+A few commands are written by hand for a smoother workflow: `send`, `domains verify --wait`, `domains connect`, `logs tail` and `api`, plus `login`, `logout`, `whoami` and `profiles`. They call the same API.
 
 ## Output and errors
 
@@ -258,6 +267,7 @@ The script asks the CLI for candidates each time, so new commands complete witho
 | `smtpfast commands` | List every command |
 | `smtpfast completion <bash\|zsh\|fish>` | Print a shell completion script |
 | `smtpfast version` | Show the version and whether the live API is ahead of it |
+| `smtpfast domains connect <id-or-name>` | Get a one-click link that adds a domain's DNS records on Cloudflare |
 | `smtpfast domains verify <id-or-name>` | Verify a domain, and optionally wait until its DNS records pass |
 | `smtpfast logs tail` | Print email events as they happen |
 

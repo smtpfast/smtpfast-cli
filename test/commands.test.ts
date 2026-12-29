@@ -153,6 +153,103 @@ describe("domains verify", () => {
   });
 });
 
+describe("domains connect", () => {
+  const LINK = "https://dash.cloudflare.com/domainconnect/v2/domainTemplates/providers/smtpfa.st/services/mail/apply?domain=acme.test&sig=x";
+  const pending = { id: "dom_1", domain: "acme.test", status: "pending", provider: { id: "cloudflare", name: "Cloudflare" }, receiving: { enabled: false, status: "disabled" } };
+  function domainsApi(domain: Record<string, unknown>, post: [number, unknown]) {
+    return startMockServer((req, res) => {
+      if (req.method === "GET" && req.path === "/v1/domains") return sendJson(res, 200, { object: "list", has_more: false, data: [domain] });
+      if (req.method === "GET" && req.path === "/v1/domains/dom_1") return sendJson(res, 200, domain);
+      if (req.method === "POST" && req.path.startsWith("/v1/domains/dom_1/domain-connect/")) return sendJson(res, post[0], post[1]);
+      sendJson(res, 404, { error: "Domain not found" });
+    });
+  }
+
+  test("resolves a name, prints the link and opens it with --open", async () => {
+    server = await domainsApi(pending, [200, { url: LINK, provider: "Cloudflare" }]);
+    const r = await run(["domains", "connect", "acme.test", "--open"], { env: env(server.url), tty: true });
+    expect(r.code).toBe(0);
+    expect(server.requests.map((q) => `${q.method} ${q.path}`)).toContain("POST /v1/domains/dom_1/domain-connect/cloudflare");
+    expect(r.stdout).toContain("Approve the sending records for acme.test in Cloudflare:");
+    expect(r.stdout).toContain(LINK);
+    expect(r.stdout).toContain("smtpfast domains verify acme.test --wait");
+    expect(r.opened).toEqual([LINK]);
+  });
+
+  test("does not open a browser without --open, and prints records the response lists", async () => {
+    const records = [{ type: "CNAME", name: "abc._domainkey.acme.test", value: "abc.dkim.amazonses.com" }];
+    server = await domainsApi(pending, [200, { url: LINK, provider: "Cloudflare", records }]);
+    const r = await run(["domains", "connect", "dom_1"], { env: env(server.url), tty: true });
+    expect(r.code).toBe(0);
+    expect(r.opened).toEqual([]);
+    expect(r.stdout).toContain("Records it adds:");
+    expect(r.stdout).toContain("abc._domainkey.acme.test");
+  });
+
+  test("--inbound asks for the MX link and --json prints the raw response", async () => {
+    const body = { url: LINK, provider: "Cloudflare" };
+    server = await domainsApi({ ...pending, status: "verified", receiving: { enabled: true, status: "pending" } }, [200, body]);
+    const r = await run(["domains", "connect", "acme.test", "--inbound", "--json"], { env: env(server.url), tty: true });
+    expect(r.code).toBe(0);
+    expect(server.requests.at(-1)!.path).toBe("/v1/domains/dom_1/domain-connect/cloudflare-inbound");
+    expect(JSON.parse(r.stdout)).toEqual(body);
+  });
+
+  test("--quiet prints only the link", async () => {
+    server = await domainsApi(pending, [200, { url: LINK, provider: "Cloudflare" }]);
+    const r = await run(["domains", "connect", "acme.test", "-q"], { env: env(server.url), tty: true });
+    expect(r.stdout).toBe(`${LINK}\n`);
+  });
+
+  test("a domain whose DNS is not on Cloudflare is a clear error", async () => {
+    server = await domainsApi({ ...pending, provider: { id: "route53", name: "Amazon Route 53" } }, [409, { error: "Automatic DNS setup is currently available for Cloudflare-hosted domains only." }]);
+    const r = await run(["domains", "connect", "acme.test"], { env: env(server.url) });
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain("One-click DNS setup works only for domains whose DNS is on Cloudflare. The DNS of acme.test is on Amazon Route 53.");
+    expect(r.stderr).toContain("smtpfast domains get dom_1 lists them");
+  });
+
+  test("other conflicts keep the API's reason", async () => {
+    server = await domainsApi(pending, [409, { error: "This domain is missing DKIM tokens. Recreate the domain or contact support." }]);
+    const r = await run(["domains", "connect", "acme.test"], { env: env(server.url) });
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain("Error: This domain is missing DKIM tokens.");
+  });
+
+  test("an already verified domain is reported without asking for a link", async () => {
+    server = await domainsApi({ ...pending, status: "verified" }, [200, { url: LINK }]);
+    const r = await run(["domains", "connect", "acme.test"], { env: env(server.url) });
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain("acme.test is already verified, so there are no sending records to add");
+    expect(r.stderr).toContain("smtpfast domains connect acme.test --inbound");
+    expect(server.requests.some((q) => q.method === "POST")).toBe(false);
+  });
+
+  test("--inbound needs receiving turned on, and stops when it already works", async () => {
+    server = await domainsApi({ ...pending, status: "verified" }, [200, { url: LINK }]);
+    const off = await run(["domains", "connect", "acme.test", "--inbound"], { env: env(server.url) });
+    expect(off.code).toBe(1);
+    expect(off.stderr).toContain("Receiving is off for acme.test");
+    expect(off.stderr).toContain("smtpfast domains update-receiving dom_1 --receiving-enabled");
+    await server.close();
+    server = await domainsApi({ ...pending, status: "verified", receiving: { enabled: true, status: "active" } }, [200, { url: LINK }]);
+    const active = await run(["domains", "connect", "acme.test", "--inbound"], { env: env(server.url) });
+    expect(active.code).toBe(1);
+    expect(active.stderr).toContain("acme.test already receives mail");
+    expect(server.requests.some((q) => q.method === "POST")).toBe(false);
+  });
+
+  test("an unknown domain name or id is reported", async () => {
+    server = await domainsApi(pending, [200, { url: LINK }]);
+    const byName = await run(["domains", "connect", "nope.test"], { env: env(server.url) });
+    expect(byName.code).toBe(1);
+    expect(byName.stderr).toContain("No domain named nope.test");
+    const byId = await run(["domains", "connect", "dom_404"], { env: env(server.url) });
+    expect(byId.code).toBe(1);
+    expect(byId.stderr).toContain("No domain with id dom_404 on this account");
+  });
+});
+
 describe("logs tail", () => {
   test("prints the backlog oldest first, then new events, until interrupted", async () => {
     server = await startMockServer((req, res) => {
@@ -423,6 +520,7 @@ describe("help", () => {
     expect(r.stdout).toMatch(/tail\s+Print email events as they happen/);
     const r2 = await run(["domains"]);
     expect(r2.stdout).toMatch(/verify <id-or-name>\s+Verify a domain/);
+    expect(r2.stdout).toMatch(/connect <id-or-name>\s+Get a one-click link/);
     expect(r2.stdout).not.toContain("verify <id> ");
   });
 
