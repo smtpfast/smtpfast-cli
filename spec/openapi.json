@@ -917,7 +917,7 @@
             ]
           },
           "published": {
-            "description": "The version new runs use",
+            "description": "The published version that new runs use, or null before the first publish. The list (GET /v1/automations) returns only its number, as published_version.",
             "properties": {
               "connections": {
                 "items": {
@@ -1227,6 +1227,7 @@
                   "type": "integer"
                 },
                 "done": {
+                  "description": "Segment steps, and delay and wait_until steps whose wait ended (since 30 December 2026)",
                   "type": "integer"
                 },
                 "key": {
@@ -1368,7 +1369,7 @@
             ]
           },
           "steps": {
-            "description": "On a single run: what each step did",
+            "description": "On a single run: what each step did, oldest first. A send is sent or skipped; a condition or wait_for is yes or no; a segment step is done or skipped; a delay or wait_until is done when its wait ends (a wait that ended before 30 December 2026 has no row).",
             "items": {
               "properties": {
                 "created_at": {
@@ -1695,6 +1696,7 @@
             ]
           },
           "published_version": {
+            "description": "The number of the published version that new runs use, or null before the first publish. GET /v1/automations/{id} returns that version in full as published.",
             "type": [
               "integer",
               "null"
@@ -4014,6 +4016,7 @@
         "type": "object"
       },
       "CreateAutomationRequest": {
+        "description": "Unknown fields are refused, so a typo fails instead of doing nothing: an unknown top-level field is a 400, and an unknown field in a step, connection or settings is a 422 issue with code unknown_field. POST /v1/events is looser and ignores fields it does not know.",
         "properties": {
           "connections": {
             "items": {
@@ -11842,6 +11845,7 @@
         "type": "object"
       },
       "SendEventRequest": {
+        "description": "Fields it does not know are ignored, as in Resend. Automation creates, updates and run starts are stricter and refuse them.",
         "properties": {
           "contact_id": {
             "description": "The contact, by id",
@@ -12241,6 +12245,7 @@
         "type": "object"
       },
       "StartAutomationRunRequest": {
+        "description": "An unknown field is a 400.",
         "properties": {
           "contact_id": {
             "type": "string"
@@ -13304,6 +13309,7 @@
         "type": "object"
       },
       "UpdateAutomationRequest": {
+        "description": "Unknown fields are refused, so a typo fails instead of doing nothing: an unknown top-level field is a 400, and an unknown field in a step, connection or settings is a 422 issue with code unknown_field. POST /v1/events is looser and ignores fields it does not know.",
         "properties": {
           "connections": {
             "items": {
@@ -26591,8 +26597,7 @@
           "dmarc",
           "domains"
         ],
-        "x-sdk-method": "list",
-        "x-unlaunched": true
+        "x-sdk-method": "list"
       },
       "post": {
         "description": "Start monitoring a domain you control; it does not have to be a sending domain. The answer has report_address and dns_record: publish dns_record.value at dns_record.name (it keeps your current record and adds the address to rua). The domain connects when the record lists the address; the first reports arrive within a day or two, as receivers send them daily. 400 with code invalid_domain for anything but a public domain name. 409 with code dmarc_domain_exists when the team already monitors it. 402 with code dmarc_domain_limit_reached and allowance when the plan's domains are used: Free 1, Starter 2, Growth 10, Scale 25. 429 with code rate_limited after 20 in an hour. Owners and admins only. Available to teams with DMARC monitoring enabled; other teams get 404. A key limited to inboxes or to one sending domain gets 403 key_restricted. Requires the domain:write scope.",
@@ -26750,8 +26755,7 @@
           "dmarc",
           "domains"
         ],
-        "x-sdk-method": "create",
-        "x-unlaunched": true
+        "x-sdk-method": "create"
       }
     },
     "/v1/dmarc/domains/{id}": {
@@ -26863,8 +26867,7 @@
           "dmarc",
           "domains"
         ],
-        "x-sdk-method": "delete",
-        "x-unlaunched": true
+        "x-sdk-method": "delete"
       },
       "get": {
         "description": "One monitored domain: its status, report_address, the record to publish and the policy found at the last check. Available to teams with DMARC monitoring enabled; other teams get 404. A key limited to inboxes or to one sending domain gets 403 key_restricted. Requires the domain:read scope.",
@@ -26980,8 +26983,7 @@
           "dmarc",
           "domains"
         ],
-        "x-sdk-method": "get",
-        "x-unlaunched": true
+        "x-sdk-method": "get"
       }
     },
     "/v1/dmarc/domains/{id}/sources": {
@@ -27147,8 +27149,7 @@
           "domains",
           "sources"
         ],
-        "x-sdk-method": "list",
-        "x-unlaunched": true
+        "x-sdk-method": "list"
       }
     },
     "/v1/domains": {
