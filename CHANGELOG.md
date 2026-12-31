@@ -2,6 +2,14 @@
 
 All notable changes to the smtpfast CLI. The spec sync workflow adds an entry for each release it publishes.
 
+## [0.38.0] - 2026-12-31
+
+Updated from the live API spec.
+
+### New commands
+
+- `smtpfast events get` (GET /v1/events/{id}): Get an event
+
 ## [0.37.1] - 2026-12-30
 
 Updated from the live API spec.

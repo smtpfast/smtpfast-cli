@@ -1205,6 +1205,13 @@
             "example": "automation_metrics",
             "type": "string"
           },
+          "skipped_by_reason": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Triggers that started no run, by reason: filter_not_matched, unsubscribed, suppressed, topic_opt_out, already_in_run, reentry_not_allowed, automation_paused, plan_limit, automation_changed, reference_missing, chain_limit, error. More can be added. Counted by whole UTC days that overlap the window, once the skip is final, since 31 December 2026. A contact can count more than once, and contacts that still wait are not in it. With version: the version published when the skip was decided.",
+            "type": "object"
+          },
           "steps": {
             "items": {
               "properties": {
@@ -1281,6 +1288,7 @@
           "goal_reached",
           "goal_rate",
           "exit_reasons",
+          "skipped_by_reason",
           "steps"
         ],
         "type": "object"
@@ -3321,6 +3329,63 @@
       },
       "ContactEvent": {
         "properties": {
+          "automation_outcomes": {
+            "description": "One entry for each automation whose trigger is this event. When there is none, one entry with automation_id null and the reason no_matching_automation; the event can still reach a goal or end a wait_for.",
+            "items": {
+              "properties": {
+                "automation_id": {
+                  "example": "clx_automation123",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "outcome": {
+                  "enum": [
+                    "entered",
+                    "skipped",
+                    "waiting"
+                  ],
+                  "example": "skipped",
+                  "type": "string"
+                },
+                "reason": {
+                  "description": "Null when entered. Skipped: filter_not_matched, unsubscribed, suppressed, topic_opt_out, already_in_run, reentry_not_allowed, automation_paused, plan_limit, automation_changed, reference_missing, chain_limit, error, no_matching_automation. Waiting: automation_paused, plan_limit, entry_limit. More can be added.",
+                  "example": "reentry_not_allowed",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "run_id": {
+                  "description": "The run the event started",
+                  "example": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "automation_id",
+                "outcome",
+                "reason",
+                "run_id"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "automation_status": {
+            "description": "pending: not processed yet, or still waiting at an automation. processed: every outcome is final. not_recorded: the event is from before outcomes were kept (31 December 2026).",
+            "enum": [
+              "pending",
+              "processed",
+              "not_recorded"
+            ],
+            "example": "processed",
+            "type": "string"
+          },
           "contact_id": {
             "example": "clx_contact123",
             "type": "string"
@@ -3364,6 +3429,8 @@
           "event",
           "contact_id",
           "payload",
+          "automation_status",
+          "automation_outcomes",
           "occurred_at",
           "created_at"
         ],
@@ -6897,8 +6964,8 @@
             "type": "string"
           },
           "message_id": {
-            "description": "The RFC 5322 Message-ID on your sending domain, the one a recipient's server and bounce reports quote. Null until the email is sent.",
-            "example": "<5f1c2a9e-8d3b-4f6a-9c2e-1a7b3d4e5f60@yourapp.com>",
+            "description": "The Message-ID header recipients have, the one their replies quote in In-Reply-To and References. Amazon SES replaces the Message-ID of every email it sends, so this is <ses_message_id@region.amazonses.com> (email.amazonses.com in us-east-1). Null until the email is sent.",
+            "example": "<010001900a1b2c3d-4e5f6a7b-8c9d-0e1f-2a3b-4c5d6e7f8a9b-000000@eu-west-2.amazonses.com>",
             "type": [
               "string",
               "null"
@@ -6929,7 +6996,7 @@
             ]
           },
           "ses_message_id": {
-            "description": "The Amazon SES message id. Kept for older integrations; correlate with message_id.",
+            "description": "The Amazon SES message id. message_id is the same id as a Message-ID header.",
             "example": "010001900a1b2c3d-4e5f6a7b-8c9d-0e1f-2a3b-4c5d6e7f8a9b-000000",
             "type": [
               "string",
@@ -8851,6 +8918,7 @@
             ]
           },
           "message_id": {
+            "description": "The Message-ID header. For a sent message, the one Amazon SES gave it, which is what recipients have.",
             "example": "<CAF1a2b3c4d5e6f@mail.example.com>",
             "type": [
               "string",
@@ -18262,7 +18330,7 @@
     },
     "/v1/automations/{id}/metrics": {
       "get": {
-        "description": "For runs that started in the window: how many entered, are running, completed, exited (by reason), failed and reached the goal, and per step what was sent, skipped, delivered, opened, clicked and bounced, the yes and no of each condition, and how many runs wait there now. Every step appears in flow order, including steps with no activity. Across versions, activity on removed steps follows the published flow. Test runs are left out. Available to teams with automations enabled; other teams get 404. Requires the email:read scope.",
+        "description": "For runs that started in the window: how many entered, are running, completed, exited (by reason), failed and reached the goal, and per step what was sent, skipped, delivered, opened, clicked and bounced, the yes and no of each condition, and how many runs wait there now. Every step appears in flow order, including steps with no activity. Across versions, activity on removed steps follows the published flow. skipped_by_reason counts the triggers that started no run. Test runs are left out. Available to teams with automations enabled; other teams get 404. Requires the email:read scope.",
         "operationId": "getAutomationMetrics",
         "parameters": [
           {
@@ -18325,6 +18393,11 @@
                   "goal_rate": 0,
                   "goal_reached": 0,
                   "object": "automation_metrics",
+                  "skipped_by_reason": {
+                    "filter_not_matched": 63,
+                    "reentry_not_allowed": 12,
+                    "unsubscribed": 5
+                  },
                   "steps": [
                     {
                       "bounced": 0,
@@ -32639,7 +32712,7 @@
     },
     "/v1/events": {
       "get": {
-        "description": "The team's events of the last 30 days, newest first, to check that an event arrived. Filter by contact_id, email or event name; page with limit and after (an event id). Available to teams with automations enabled; other teams get 404. Requires the contact:read scope.",
+        "description": "The team's events of the last 30 days, newest first, to check that an event arrived. Each event says what it did at each automation that listens to it (automation_outcomes). Filter by contact_id, email or event name; page with limit and after (an event id). Available to teams with automations enabled; other teams get 404. Requires the contact:read scope.",
         "operationId": "listEvents",
         "parameters": [
           {
@@ -33073,6 +33146,93 @@
           "events"
         ],
         "x-sdk-method": "send"
+      }
+    },
+    "/v1/events/{id}": {
+      "get": {
+        "description": "One event of the last 30 days and what it did at each automation that listens to it: the contact entered, was skipped (with the reason) or still waits. Events are processed within seconds; automation_status is pending until then. Available to teams with automations enabled; other teams get 404. Requires the contact:read scope.",
+        "operationId": "getEvent",
+        "parameters": [
+          {
+            "description": "The event id",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactEvent"
+                }
+              }
+            },
+            "description": "The event"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key (code invalid_api_key or missing_api_key)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified (code domain_not_verified) or insufficient permissions (code missing_scope or key_restricted)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period in the Retry-After header when present. code says which limit, such as rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Get an event",
+        "tags": [
+          "Contacts"
+        ],
+        "x-sdk-group": [
+          "events"
+        ],
+        "x-sdk-method": "get"
       }
     },
     "/v1/feedback": {

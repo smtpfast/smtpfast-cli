@@ -2,8 +2,8 @@
   "manifestVersion": 1,
   "specTitle": "SMTPfast API",
   "specVersion": "1.0.0",
-  "specHash": "391068ed980629c24bf076867cef5c28561a5edf39a246c0c477d896721df5c5",
-  "operationCount": 232,
+  "specHash": "26fd53206f68932e2117ae506094de6b1f1476aa5a4613a9343abf6562e71799",
+  "operationCount": 233,
   "groups": [
     {
       "name": "account",
@@ -1161,7 +1161,7 @@
       "group": "automations",
       "command": "get-metrics",
       "summary": "Get automation metrics",
-      "description": "For runs that started in the window: how many entered, are running, completed, exited (by reason), failed and reached the goal, and per step what was sent, skipped, delivered, opened, clicked and bounced, the yes and no of each condition, and how many runs wait there now. Every step appears in flow order, including steps with no activity. Across versions, activity on removed steps follows the published flow. Test runs are left out. Available to teams with automations enabled; other teams get 404. Requires the email:read scope.",
+      "description": "For runs that started in the window: how many entered, are running, completed, exited (by reason), failed and reached the goal, and per step what was sent, skipped, delivered, opened, clicked and bounced, the yes and no of each condition, and how many runs wait there now. Every step appears in flow order, including steps with no activity. Across versions, activity on removed steps follows the published flow. skipped_by_reason counts the triggers that started no run. Test runs are left out. Available to teams with automations enabled; other teams get 404. Requires the email:read scope.",
       "tags": [
         "Automations"
       ],
@@ -5478,13 +5478,38 @@
       }
     },
     {
+      "operationId": "getEvent",
+      "method": "GET",
+      "path": "/v1/events/{id}",
+      "group": "events",
+      "command": "get",
+      "summary": "Get an event",
+      "description": "One event of the last 30 days and what it did at each automation that listens to it: the contact entered, was skipped (with the reason) or still waits. Events are processed within seconds; automation_status is pending until then. Available to teams with automations enabled; other teams get 404. Requires the contact:read scope.",
+      "tags": [
+        "Contacts"
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The event id"
+        }
+      ],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
       "operationId": "listEvents",
       "method": "GET",
       "path": "/v1/events",
       "group": "events",
       "command": "list",
       "summary": "List events",
-      "description": "The team's events of the last 30 days, newest first, to check that an event arrived. Filter by contact_id, email or event name; page with limit and after (an event id). Available to teams with automations enabled; other teams get 404. Requires the contact:read scope.",
+      "description": "The team's events of the last 30 days, newest first, to check that an event arrived. Each event says what it did at each automation that listens to it (automation_outcomes). Filter by contact_id, email or event name; page with limit and after (an event id). Available to teams with automations enabled; other teams get 404. Requires the contact:read scope.",
       "tags": [
         "Contacts"
       ],
