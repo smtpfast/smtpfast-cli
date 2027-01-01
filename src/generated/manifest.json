@@ -2,8 +2,8 @@
   "manifestVersion": 1,
   "specTitle": "SMTPfast API",
   "specVersion": "1.0.0",
-  "specHash": "26fd53206f68932e2117ae506094de6b1f1476aa5a4613a9343abf6562e71799",
-  "operationCount": 233,
+  "specHash": "ccf0a65b03eb1d9de2573f2d265cfa40190b4f8b69fd462f468ed8d725f4b124",
+  "operationCount": 234,
   "groups": [
     {
       "name": "account",
@@ -44,6 +44,10 @@
     {
       "name": "contacts",
       "description": "Manage subscribers, subscription status, and custom properties"
+    },
+    {
+      "name": "dedicated-ips",
+      "description": "Manage and verify sending domains, and the custom link domains under them"
     },
     {
       "name": "deliverability",
@@ -305,7 +309,7 @@
       "group": "agents",
       "command": "create",
       "summary": "Create agent",
-      "description": "Create an agent in one call: an inbox for the address and an API key limited to that inbox, with the scopes and limits given. Without limits the key may send 20 emails per hour and 100 per day; without scopes it gets email:send and inbound:read. The address goes on one of the team's domains that is verified and has receiving on; give a local part alone when the team has one such domain. The inbox counts against the team's inbox limit and the key against its key limit. The key is in the response once, as api_key; store it securely. Nothing is created when any step fails. Needs domain:write as well as apikey:manage. Only team owners and admins can do this. Requires the apikey:manage scope when called with an API key, and a key with inbox, send or recipient limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
+      "description": "Create an agent in one call: an inbox for the address and an API key limited to that inbox, with the scopes and limits given. Without limits the key may send 20 emails per hour and 100 per day; without scopes it gets email:send and inbound:read. The address goes on one of the team's domains that is verified and has receiving on; give a local part alone when the team has one such domain. The inbox counts against the team's inbox limit and the key against its key limit. The key is in the response once, as api_key; store it securely. Nothing is created when any step fails. Needs domain:write as well as apikey:manage. Only team owners and admins can do this. Requires the apikey:manage scope when called with an API key, and a key with inbox, send, recipient or domain limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
       "tags": [
         "Agents"
       ],
@@ -405,7 +409,7 @@
       "group": "agents",
       "command": "delete",
       "summary": "Delete agent",
-      "description": "Revoke the agent's key and remove the agent. The inbox and its mail stay unless delete_inbox=true, which also needs domain:write. Only team owners and admins can do this. Requires the apikey:manage scope when called with an API key, and a key with inbox, send or recipient limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
+      "description": "Revoke the agent's key and remove the agent. The inbox and its mail stay unless delete_inbox=true, which also needs domain:write. Only team owners and admins can do this. Requires the apikey:manage scope when called with an API key, and a key with inbox, send, recipient or domain limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
       "tags": [
         "Agents"
       ],
@@ -439,7 +443,7 @@
       "group": "agents",
       "command": "get",
       "summary": "Get agent",
-      "description": "One agent, with its address, inbox and the state of its key. Requires the apikey:manage scope when called with an API key, and a key with inbox, send or recipient limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
+      "description": "One agent, with its address, inbox and the state of its key. Requires the apikey:manage scope when called with an API key, and a key with inbox, send, recipient or domain limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
       "tags": [
         "Agents"
       ],
@@ -464,7 +468,7 @@
       "group": "agents",
       "command": "list",
       "summary": "List agents",
-      "description": "The team's agents, newest first, with cursor paging (limit, after, before). Requires the apikey:manage scope when called with an API key, and a key with inbox, send or recipient limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
+      "description": "The team's agents, newest first, with cursor paging (limit, after, before). Requires the apikey:manage scope when called with an API key, and a key with inbox, send, recipient or domain limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
       "tags": [
         "Agents"
       ],
@@ -505,7 +509,7 @@
       "group": "agents",
       "command": "rotate-key",
       "summary": "Rotate agent key",
-      "description": "A new key for the agent with the same scopes and limits, limited to the agent's inbox; the old key is revoked at the same moment. The new key is in the response once, as api_key. A suspended agent's new key starts switched off. Only team owners and admins can do this. Requires the apikey:manage scope when called with an API key, and a key with inbox, send or recipient limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
+      "description": "A new key for the agent with the same scopes and limits, limited to the agent's inbox; the old key is revoked at the same moment. The new key is in the response once, as api_key. A suspended agent's new key starts switched off. Only team owners and admins can do this. Requires the apikey:manage scope when called with an API key, and a key with inbox, send, recipient or domain limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
       "tags": [
         "Agents"
       ],
@@ -530,7 +534,7 @@
       "group": "agents",
       "command": "update",
       "summary": "Update agent",
-      "description": "Rename the agent, change its key's send and recipient limits or MCP confirmations, or suspend and resume it. status suspended switches the key off without revoking it; active switches it back on. A limit that gets looser follows the API key rules: a calling key may only set limits within its own, and only a member with the same or a higher role may loosen a key someone else made. When the key was revoked, rotate it first (409). Only team owners and admins can do this. Requires the apikey:manage scope when called with an API key, and a key with inbox, send or recipient limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
+      "description": "Rename the agent, change its key's send and recipient limits or MCP confirmations, or suspend and resume it. status suspended switches the key off without revoking it; active switches it back on. A limit that gets looser follows the API key rules: a calling key may only set limits within its own, and only a member with the same or a higher role may loosen a key someone else made. When the key was revoked, rotate it first (409). Only team owners and admins can do this. Requires the apikey:manage scope when called with an API key, and a key with inbox, send, recipient or domain limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
       "tags": [
         "Agents"
       ],
@@ -951,7 +955,7 @@
       "group": "automations",
       "command": "archive",
       "summary": "Archive an automation",
-      "description": "End a paused automation for good: every live run exits, and the automation and its numbers become read-only. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
+      "description": "End a paused or draft automation for good: every live run exits, and the automation and its numbers become read-only. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
       "tags": [
         "Automations"
       ],
@@ -2003,6 +2007,19 @@
             "example": "product-update"
           },
           {
+            "name": "template_syntax",
+            "flag": "template-syntax",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "Not in Resend. \"logic\" runs {{#if}}, {{#unless}}, {{#each}} and {{else}} in the subject, preview text and body of this broadcast. \"basic\" has merge tags only: logic tags render empty and the text inside them stays. Everything saved without this field is basic; a broadcast made from a template takes the template's. With logic on, a save with a block that is not closed or not known answers 400 with the line, and the HTML may hold 1,000 merge tags once its loops have run.",
+            "enum": [
+              "basic",
+              "logic"
+            ],
+            "default": "basic"
+          },
+          {
             "name": "text",
             "flag": "text",
             "in": "body",
@@ -2586,6 +2603,19 @@
             "required": false,
             "description": "Not in Resend, and only on create (PATCH ignores it). Start from a template (id or alias): its current content, as the template editor shows it, is copied into the new draft, with declared fallbacks written inline. Fields sent alongside win. name defaults to the template's name.",
             "example": "product-update"
+          },
+          {
+            "name": "template_syntax",
+            "flag": "template-syntax",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "Not in Resend. \"logic\" runs {{#if}}, {{#unless}}, {{#each}} and {{else}} in the subject, preview text and body of this broadcast. \"basic\" has merge tags only: logic tags render empty and the text inside them stays. Everything saved without this field is basic; a broadcast made from a template takes the template's. With logic on, a save with a block that is not closed or not known answers 400 with the line, and the HTML may hold 1,000 merge tags once its loops have run.",
+            "enum": [
+              "basic",
+              "logic"
+            ],
+            "default": "basic"
           },
           {
             "name": "text",
@@ -3517,7 +3547,7 @@
           "in": "query",
           "type": "string",
           "required": false,
-          "description": "Filter contacts by manual segment"
+          "description": "Filter contacts by segment, manual or dynamic"
         },
         {
           "name": "status",
@@ -3757,6 +3787,22 @@
       }
     },
     {
+      "operationId": "listDedicatedIps",
+      "method": "GET",
+      "path": "/v1/dedicated-ips",
+      "group": "dedicated-ips",
+      "command": "list",
+      "summary": "List dedicated IPs",
+      "description": "Your team's dedicated IP pools, one item per region, with the addresses Amazon SES has in each and how far the warm-up is. The pools are managed: SES adds and removes addresses as your volume changes, so do not treat ips as a fixed allowlist. Addresses are read from SES and can be up to 10 minutes old. The list is empty when your team does not have the dedicated IP add-on, and it never holds another team's addresses. All regions come in one answer, so there is no paging. 503 with code dedicated_ips_unavailable and Retry-After when SES cannot answer. Requires the domain:read scope.",
+      "tags": [
+        "Domains"
+      ],
+      "pathParams": [],
+      "queryParams": [],
+      "headerParams": [],
+      "body": null
+    },
+    {
       "operationId": "createPlacementTest",
       "method": "POST",
       "path": "/v1/deliverability/placement-tests",
@@ -3850,7 +3896,7 @@
       "group": "deliverability",
       "command": "get",
       "summary": "Get deliverability insights",
-      "description": "Your team's delivery, opens, clicks, bounces and complaints by mailbox provider (Gmail, Outlook, Yahoo, Apple, other), from Amazon SES Virtual Deliverability Manager, plus the SES advisor's recommendations for your verified domains in plain words, each with its fix. Only your own team's sending and domains are ever read. opened and clicked count only Amazon SES's own open and click tracking, which SMTPfast does not use, so they are usually 0; GET /v1/emails/metrics with include=providers has opens and clicks by provider from our own tracking. Numbers refresh hourly and count emails with one recipient. Included on the Growth and Scale plans: 403 with code plan_upgrade_required below Growth. 503 with code deliverability_unavailable and Retry-After when SES cannot answer. Available to teams with deliverability insights enabled; other teams get 404. Requires the email:read scope.",
+      "description": "Your team's delivery, opens, clicks, bounces and complaints by mailbox provider (Gmail, Outlook, Yahoo, Apple, other), mostly from Amazon SES Virtual Deliverability Manager, plus the SES advisor's recommendations for your verified domains in plain words, each with its fix. Only your own team's sending and domains are ever read. opened and clicked come from SMTPfast's own tracking, not from SES, and sources says where each number comes from. Numbers refresh hourly. The SES numbers count emails with one recipient only. Included on the Growth and Scale plans: 403 with code plan_upgrade_required below Growth. 503 with code deliverability_unavailable and Retry-After when SES cannot answer. Available to teams with deliverability insights enabled; other teams get 404. Requires the email:read scope.",
       "tags": [
         "Analytics"
       ],
@@ -3862,7 +3908,7 @@
           "in": "query",
           "type": "integer",
           "required": false,
-          "description": "The window: the last 7, 30 or 60 days, ending at the current hour (UTC). SES keeps 60 days of these metrics.",
+          "description": "The window: the last 7, 30 or 60 full days, ending at the last midnight UTC. SES keeps 60 days of these metrics.",
           "enum": [
             "7",
             "30",
@@ -4188,7 +4234,7 @@
       "group": "domains",
       "command": "claim",
       "summary": "Claim a domain held by another account",
-      "description": "Checks the claim TXT record and moves a never-verified domain from the account that holds it to the caller's team, with its verification reset and any mail the previous holder still had queued through it cancelled. POST /v1/domains answers 409 with code domain_claimable and the record when this applies. 422 claim_record_missing when the record is not visible, 503 dns_unavailable when the lookup itself failed. The previous holder is notified. Requires the domain:write scope; 20 checks per hour per team.",
+      "description": "Checks the claim TXT record and moves a never-verified domain from the account that holds it to the caller's team, with its verification reset and any mail the previous holder still had queued through it cancelled. POST /v1/domains answers 409 with code domain_claimable and the record when this applies. 422 claim_record_missing when the record is not visible, 503 dns_unavailable when the lookup itself failed. The previous holder is notified. Requires the domain:write scope and an owner or admin; 20 checks per hour per team.",
       "tags": [
         "Domains"
       ],
@@ -4898,12 +4944,25 @@
       "group": "emails",
       "command": "metrics",
       "summary": "Retrieve email metrics",
-      "description": "Resend-compatible counts and rates over a date range, for transactional and broadcast email together. Leave dimensions out for one totals row; add period, domain, email or broadcast (email and broadcast cannot be combined) to break the numbers down. Each lifecycle timestamp counts in its own period: sent by when the email was sent, bounced by when it bounced, and so on. Ranges are calendar dates in timezone (UTC by default), so the default \"last 7 days\" starts at midnight six days ago, while GET /v1/analytics?days=7 is a rolling 7 x 24 hours ending now; the two can disagree. Sends where every recipient is the SES mailbox simulator are left out. Rates are percentages with one decimal. bounce_rate counts hard bounces only, as SES does (bounced_hard: permanent plus undetermined); bounced_soft and soft_bounce_rate count transient bounces such as a full mailbox, and bounced counts both. Open and click metrics need tracking on. Add include=providers for a breakdown by mailbox provider (Gmail, Outlook, iCloud, Yahoo, Proton, other). Requires the email:read scope.",
+      "description": "Resend-compatible counts and rates over a date range, for transactional and broadcast email together. Leave dimensions out for one totals row; add period, domain, email or broadcast (email and broadcast cannot be combined) to break the numbers down. Each lifecycle timestamp counts in its own period: sent by when the email was sent, bounced by when it bounced, and so on. Ranges are calendar dates in timezone (UTC by default), so the default \"last 7 days\" starts at midnight six days ago, while GET /v1/analytics?days=7 is a rolling 7 x 24 hours ending now; the two can disagree. Sends where every recipient is the SES mailbox simulator are left out. Rates are percentages with one decimal. bounce_rate counts hard bounces only, as SES does (bounced_hard: permanent plus undetermined); bounced_soft and soft_bounce_rate count transient bounces such as a full mailbox, and bounced counts both. Open and click metrics need tracking on. Opens and clicks by bots count unless bots=exclude. Add include=providers for a breakdown by mailbox provider (Gmail, Outlook, iCloud, Yahoo, Proton, other). Requires the email:read scope.",
       "tags": [
         "Emails"
       ],
       "pathParams": [],
       "queryParams": [
+        {
+          "name": "bots",
+          "flag": "bots",
+          "in": "query",
+          "type": "string",
+          "required": false,
+          "description": "exclude leaves opens and clicks made by programs, such as link scanners and Apple Mail Privacy Protection, out of opened, unique_opened, clicked, unique_clicked, both rates and the providers breakdown, as the dashboard does. An email then counts from its first human open or click. Opens and clicks recorded before SMTPfast flagged bots count as human. Not part of Resend's API.",
+          "enum": [
+            "include",
+            "exclude"
+          ],
+          "default": "include"
+        },
         {
           "name": "broadcast_id",
           "flag": "broadcast-id",
@@ -5245,7 +5304,7 @@
       "group": "emails",
       "command": "send-batch",
       "summary": "Send a batch of emails",
-      "description": "Queue up to 100 emails in a single request. The body is a JSON array of email objects, each using the same shape as the single-send endpoint, attachments included. Validation runs on every item before any are queued: a malformed item rejects the whole batch with 400. Each item's attachments get the checks of POST /v1/emails (413 over a size limit, 422 for a file type Amazon SES blocks), and the error names the item by its index; all the attachments in one batch together can be at most 25 MB (413). Suppressed recipients (to, cc and bcc) are dropped per row; a row left with no deliverable To recipient is recorded with status \"failed\". The batch is accepted whole or not at all: every email is recorded and queued, or none is, so there is no partial success to reconcile. A 4xx means nothing was queued. After a 5xx or a lost response, retry with the same Idempotency-Key: you get the first answer if the batch was accepted, or a fresh attempt if it was not.",
+      "description": "Queue up to 100 emails in a single request. The body is a JSON array of email objects, each using the same shape as the single-send endpoint, attachments included. Validation runs on every item before any are queued: a malformed item rejects the whole batch with 400. Each item's attachments get the checks of POST /v1/emails (413 over a size limit, 422 for a file type Amazon SES blocks), and the error names the item by its index; all the attachments in one batch together can be at most 25 MB (413). Rendered template bodies in one batch can be at most 25 million characters together (413). Suppressed recipients (to, cc and bcc) are dropped per row; a row left with no deliverable To recipient is recorded with status \"failed\". The batch is accepted whole or not at all: every email is recorded and queued, or none is, so there is no partial success to reconcile. A 4xx means nothing was queued. After a 5xx or a lost response, retry with the same Idempotency-Key: you get the first answer if the batch was accepted, or a fresh attempt if it was not.",
       "tags": [
         "Emails"
       ],
@@ -5681,7 +5740,7 @@
       "group": "forms",
       "command": "approve-all-pending",
       "summary": "Approve all pending signups",
-      "description": "Confirm pending signups without waiting for the link click, up to 200 per call; call again while `remaining` is above zero. Each one becomes a contact, fires contact.subscribed and gets the welcome email if enabled. Signups whose confirmation email bounced, was marked as spam or failed are left pending and counted in `skipped_undeliverable`. Signups submitted through Tor are left pending and counted in `skipped_tor`. Signups whose confirmation was held by the daily limit for the address are left pending and counted in `skipped_held`. Requires the form:write scope.",
+      "description": "Confirm pending signups without waiting for the link click, up to 200 per call; call again while `remaining` is above zero. Each one becomes a contact, fires contact.subscribed and gets the welcome email if enabled. Signups whose confirmation email bounced, was marked as spam or failed are left pending and counted in `skipped_undeliverable`. Signups submitted through Tor are left pending and counted in `skipped_tor`. Signups whose confirmation was held by the daily limit for the address are left pending and counted in `skipped_held`. Requires the form:write scope. An API key with recipient or send limits gets 403 key_restricted when the form has a welcome email.",
       "tags": [
         "Forms"
       ],
@@ -5720,7 +5779,7 @@
       "group": "forms",
       "command": "approve-pending",
       "summary": "Approve a pending signup",
-      "description": "Confirm one pending signup without waiting for the link click. It becomes a contact, fires contact.subscribed and gets the welcome email if enabled. Approving one that is already confirmed returns 200 with already_confirmed. Returns 409 when the form is no longer active, or when the address has unsubscribed or is suppressed since it signed up (the pending signup is then removed). Requires the form:write scope.",
+      "description": "Confirm one pending signup without waiting for the link click. It becomes a contact, fires contact.subscribed and gets the welcome email if enabled. Approving one that is already confirmed returns 200 with already_confirmed. Returns 409 when the form is no longer active, or when the address has unsubscribed or is suppressed since it signed up (the pending signup is then removed). Requires the form:write scope. An API key with recipient or send limits gets 403 key_restricted when the form has a welcome email.",
       "tags": [
         "Forms"
       ],
@@ -5753,7 +5812,7 @@
       "group": "forms",
       "command": "create",
       "summary": "Create a signup form",
-      "description": "Create a new signup form, including its confirmation sender and welcome email if you send them. After creation, embed it on any site with the dashboard's snippets: the widget (https://smtpfa.st/embed/forms-1.js, or a pinned version with an integrity hash) with a <div data-smtpfast-form=\"{id}\">, an iframe of https://smtpfa.st/f/{id}, or a plain HTML form posting to /api/forms/{id}/submit. Request keys are snake_case; the older camelCase keys are still accepted. Requires the form:write scope.",
+      "description": "Create a new signup form, including its confirmation sender and welcome email if you send them. After creation, embed it on any site with the dashboard's snippets: the widget (https://smtpfa.st/embed/forms-1.js, or a pinned version with an integrity hash) with a <div data-smtpfast-form=\"{id}\">, an iframe of https://smtpfa.st/f/{id}, or a plain HTML form posting to /api/forms/{id}/submit. Request keys are snake_case; the older camelCase keys are still accepted. Requires the form:write scope. An API key with recipient or send limits gets 403 key_restricted unless double_opt_in is false and the welcome email is off.",
       "tags": [
         "Forms"
       ],
@@ -6206,7 +6265,7 @@
       "group": "forms",
       "command": "update",
       "summary": "Update a signup form",
-      "description": "Update fields, styling, double opt-in behaviour, the confirmation and welcome emails, or active state on an existing form. Only the fields sent change. Request keys are snake_case; the older camelCase keys are still accepted. Requires the form:write scope.",
+      "description": "Update fields, styling, double opt-in behaviour, the confirmation and welcome emails, or active state on an existing form. Only the fields sent change. Request keys are snake_case; the older camelCase keys are still accepted. Requires the form:write scope. An API key with recipient or send limits gets 403 key_restricted for the name, double_opt_in, the confirmation or welcome email fields, or turning the form on.",
       "tags": [
         "Forms"
       ],
@@ -8202,7 +8261,7 @@
           "in": "query",
           "type": "string",
           "required": false,
-          "description": "One event type or a comma-separated list: queued, scheduled, sending, retrying, sent, delivered, delivery_delayed, bounced, complained, opened, clicked, unsubscribed, suppressed, failed"
+          "description": "One event type or a comma-separated list: queued, scheduled, sending, retrying, sent, delivered, delivery_delayed, bounced, auto_replied, complained, opened, clicked, unsubscribed, suppressed, failed"
         },
         {
           "name": "until",
@@ -8694,7 +8753,7 @@
       "group": "reports",
       "command": "deliverability",
       "summary": "Get the monthly deliverability report",
-      "description": "One calendar month (UTC) of your team's sending, from SMTPfast's own records: sent, delivered, hard and soft bounces, complaints, opens and clicks, with rates, the bounce and complaint rates against the month before, a split by mailbox provider and by sending domain, and the top bounce reasons. Emails count in the month they were sent and by their current status, so the provider and domain rows add up to the totals. Sends where every recipient is the SES mailbox simulator are left out. When deliverability insights are on for the team, a vdm block adds Amazon SES's own numbers for the month; it is left out when SES has none. format=csv returns one CSV file with a total row, a row per provider and a row per domain. Included on the Growth and Scale plans: 403 with code plan_upgrade_required below Growth. Available to teams with the monthly report enabled; other teams get 404. Requires the email:read scope.",
+      "description": "One calendar month (UTC) of your team's sending, from SMTPfast's own records: sent, delivered, hard and soft bounces, complaints, opens and clicks, with rates, the bounce and complaint rates against the month before, a split by mailbox provider and by sending domain, and the top bounce reasons. Emails count in the month SMTPfast accepted them and by their current status, so the provider and domain rows add up to the totals. Sends where every recipient is the SES mailbox simulator are left out. When deliverability insights are on for the team, a vdm block adds Amazon SES's own numbers for the month; it is left out when SES has none. format=csv returns one CSV file with a total row, a row per provider and a row per domain. Included on the Growth and Scale plans: 403 with code plan_upgrade_required below Growth. Available to teams with the monthly report enabled; other teams get 404. Requires the email:read scope.",
       "tags": [
         "Analytics"
       ],
@@ -8765,7 +8824,7 @@
       "group": "segments",
       "command": "contacts",
       "summary": "List contacts in a segment",
-      "description": "Return contacts assigned to a manual segment.",
+      "description": "Return the contacts in a segment, manual or dynamic.",
       "tags": [
         "Contacts"
       ],
@@ -9809,6 +9868,19 @@
             "nullable": true
           },
           {
+            "name": "template_syntax",
+            "flag": "template-syntax",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "Not in Resend. \"logic\" runs {{#if}}, {{#unless}}, {{#each}} and {{else}} in the subject, preview text and body of this template. \"basic\" has merge tags only: logic tags render empty and the text inside them stays. Everything saved without this field is basic. A change goes live when you publish. With logic on, a save with a block that is not closed or not known answers 400 with the line, and the HTML may hold 1,000 merge tags once its loops have run.",
+            "enum": [
+              "basic",
+              "logic"
+            ],
+            "default": "basic"
+          },
+          {
             "name": "text",
             "flag": "text",
             "in": "body",
@@ -10140,6 +10212,19 @@
             "nullable": true
           },
           {
+            "name": "template_syntax",
+            "flag": "template-syntax",
+            "in": "body",
+            "type": "string",
+            "required": false,
+            "description": "Not in Resend. \"logic\" runs {{#if}}, {{#unless}}, {{#each}} and {{else}} in the subject, preview text and body of this template. \"basic\" has merge tags only: logic tags render empty and the text inside them stays. Everything saved without this field is basic. A change goes live when you publish. With logic on, a save with a block that is not closed or not known answers 400 with the line, and the HTML may hold 1,000 merge tags once its loops have run.",
+            "enum": [
+              "basic",
+              "logic"
+            ],
+            "default": "basic"
+          },
+          {
             "name": "text",
             "flag": "text",
             "in": "body",
@@ -10409,6 +10494,7 @@
               "contact.updated",
               "contact.deleted",
               "contact.subscribed",
+              "email.auto_replied",
               "inbox.email.received",
               "inbox.thread.assigned",
               "inbox.thread.unassigned",
@@ -10747,7 +10833,7 @@
       "group": "webhooks",
       "command": "replace",
       "summary": "Update webhook",
-      "description": "Update the URL, events, or active status of an existing webhook endpoint. Requires the webhook:write scope and an owner or admin.",
+      "description": "Update the URL, events, format, or active status of an existing webhook endpoint. Requires the webhook:write scope and an owner or admin.",
       "tags": [
         "Webhooks"
       ],
@@ -10805,6 +10891,7 @@
               "contact.updated",
               "contact.deleted",
               "contact.subscribed",
+              "email.auto_replied",
               "inbox.email.received",
               "inbox.thread.assigned",
               "inbox.thread.unassigned",
@@ -11023,6 +11110,7 @@
               "contact.updated",
               "contact.deleted",
               "contact.subscribed",
+              "email.auto_replied",
               "inbox.email.received",
               "inbox.thread.assigned",
               "inbox.thread.unassigned",

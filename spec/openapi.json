@@ -1457,7 +1457,7 @@
         "type": "object"
       },
       "AutomationSendEmailConfig": {
-        "description": "type send_email. Either a body (markdown or html, and text when sent), which must contain {{unsubscribe_url}}, or template_id. With template_id each send renders the template's published version at that moment (never its draft); its variables are filled from the step's variables, then the trigger event's data, then the contact's properties, then the template's fallbacks. Resend's template: { id, variables } is accepted too and stored as template_id and variables. A template deleted or unpublished later skips the step with skip_reason reference_missing.",
+        "description": "type send_email. Either a body (markdown or html, and text when sent), which must contain {{unsubscribe_url}}, or template_id. With template_id each send renders the template's published version at that moment (never its draft); its variables are filled from the step's variables, then the trigger event's data, then the contact's properties, then the template's fallbacks. Resend's template: { id, variables } is accepted too and stored as template_id and variables. A template deleted or unpublished later skips the step with skip_reason reference_missing. With template_syntax \"logic\", {{#if}}, {{#unless}} and {{#each}} run in the subject and body: the unsubscribe tag then has to reach every contact, and lists that make one contact's email too large skip it with skip_reason too_large.",
         "properties": {
           "from": {
             "description": "Overrides settings.from: an address or Name <address> on a verified domain",
@@ -1525,7 +1525,7 @@
                     }
                   ]
                 },
-                "description": "With template_id: template variable name to a fixed value (at most 1,000 characters) or { \"var\": path }, read at send time. Paths: event.<key> (the trigger event's data, nested keys with dots), contact.email, contact.first_name, contact.last_name, contact.properties.<key>. A path with no value leaves the variable to the event, the contact and the fallbacks. A number or true/false is stored as a string. first_name, last_name, email and unsubscribe_url always come from the contact or the system and cannot be set.",
+                "description": "With template_id: template variable name to a fixed value (at most 1,000 characters) or { \"var\": path }, read at send time. Paths: event.<key> (the trigger event's data, nested keys with dots), contact.email, contact.first_name, contact.last_name, contact.properties.<key>. For a template with template_syntax \"logic\", a path can also name a list or an object. A path with no value leaves the variable to the event, the contact and the fallbacks. A number or true/false is stored as a string. first_name, last_name, email and unsubscribe_url always come from the contact or the system and cannot be set.",
                 "maxProperties": 50,
                 "type": "object"
               }
@@ -1539,6 +1539,15 @@
           "template_id": {
             "description": "A published template's id or alias. Not with markdown, html or text. Publish checks that it is published and has {{unsubscribe_url}}",
             "maxLength": 100,
+            "type": "string"
+          },
+          "template_syntax": {
+            "default": "basic",
+            "description": "\"logic\" runs {{#if}} and {{#each}} in this step's subject, preview text and body. Returned only when it is logic. A step with template_id follows its template instead",
+            "enum": [
+              "basic",
+              "logic"
+            ],
             "type": "string"
           },
           "text": {
@@ -1576,7 +1585,7 @@
                 }
               ]
             },
-            "description": "With template_id: template variable name to a fixed value (at most 1,000 characters) or { \"var\": path }, read at send time. Paths: event.<key> (the trigger event's data, nested keys with dots), contact.email, contact.first_name, contact.last_name, contact.properties.<key>. A path with no value leaves the variable to the event, the contact and the fallbacks. A number or true/false is stored as a string. first_name, last_name, email and unsubscribe_url always come from the contact or the system and cannot be set.",
+            "description": "With template_id: template variable name to a fixed value (at most 1,000 characters) or { \"var\": path }, read at send time. Paths: event.<key> (the trigger event's data, nested keys with dots), contact.email, contact.first_name, contact.last_name, contact.properties.<key>. For a template with template_syntax \"logic\", a path can also name a list or an object. A path with no value leaves the variable to the event, the contact and the fallbacks. A number or true/false is stored as a string. first_name, last_name, email and unsubscribe_url always come from the contact or the system and cannot be set.",
             "maxProperties": 50,
             "type": "object"
           }
@@ -2685,6 +2694,15 @@
               "null"
             ]
           },
+          "template_syntax": {
+            "description": "Not in Resend. Whether {{#if}} and {{#each}} run in this broadcast.",
+            "enum": [
+              "basic",
+              "logic"
+            ],
+            "example": "basic",
+            "type": "string"
+          },
           "text": {
             "type": [
               "string",
@@ -2739,6 +2757,11 @@
                   "properties": {
                     "clicks": {
                       "example": 42,
+                      "type": "integer"
+                    },
+                    "human_clicks": {
+                      "description": "clicks without those by bots.",
+                      "example": 31,
                       "type": "integer"
                     },
                     "url": {
@@ -2879,6 +2902,26 @@
             "example": 4,
             "type": "integer"
           },
+          "human_click_rate": {
+            "description": "human_clicked as a percent of delivered. What the dashboard shows by default.",
+            "example": 14.2,
+            "type": "number"
+          },
+          "human_clicked": {
+            "description": "clicked without the recipients whose only clicks were by bots.",
+            "example": 171,
+            "type": "integer"
+          },
+          "human_open_rate": {
+            "description": "human_opened as a percent of delivered. What the dashboard shows by default.",
+            "example": 33.4,
+            "type": "number"
+          },
+          "human_opened": {
+            "description": "opened without the recipients whose only opens were by bots.",
+            "example": 402,
+            "type": "integer"
+          },
           "open_rate": {
             "example": 59.4,
             "type": "number"
@@ -2983,6 +3026,14 @@
                 },
                 "id": {
                   "type": "string"
+                },
+                "is_bot": {
+                  "description": "Opens and clicks: whether a program made the request, such as a link scanner or Apple Mail Privacy Protection, instead of a person. Null for every other event, and for opens and clicks recorded before SMTPfast flagged bots.",
+                  "example": null,
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
                 },
                 "metadata": {
                   "additionalProperties": true,
@@ -4223,6 +4274,15 @@
             "example": "product-update",
             "type": "string"
           },
+          "template_syntax": {
+            "default": "basic",
+            "description": "Not in Resend. \"logic\" runs {{#if}}, {{#unless}}, {{#each}} and {{else}} in the subject, preview text and body of this broadcast. \"basic\" has merge tags only: logic tags render empty and the text inside them stays. Everything saved without this field is basic; a broadcast made from a template takes the template's. With logic on, a save with a block that is not closed or not known answers 400 with the line, and the HTML may hold 1,000 merge tags once its loops have run.",
+            "enum": [
+              "basic",
+              "logic"
+            ],
+            "type": "string"
+          },
           "text": {
             "type": [
               "string",
@@ -4775,6 +4835,15 @@
               "null"
             ]
           },
+          "template_syntax": {
+            "default": "basic",
+            "description": "Not in Resend. \"logic\" runs {{#if}}, {{#unless}}, {{#each}} and {{else}} in the subject, preview text and body of this template. \"basic\" has merge tags only: logic tags render empty and the text inside them stays. Everything saved without this field is basic. A change goes live when you publish. With logic on, a save with a block that is not closed or not known answers 400 with the line, and the HTML may hold 1,000 merge tags once its loops have run.",
+            "enum": [
+              "basic",
+              "logic"
+            ],
+            "type": "string"
+          },
           "text": {
             "description": "Plain-text body. When left out, the text part is generated from the HTML at send time. Exactly \"\" stops that, as in Resend; the email then carries an empty plain-text alternative.",
             "type": [
@@ -4870,6 +4939,7 @@
                 "contact.updated",
                 "contact.deleted",
                 "contact.subscribed",
+                "email.auto_replied",
                 "inbox.email.received",
                 "inbox.thread.assigned",
                 "inbox.thread.unassigned",
@@ -4903,6 +4973,83 @@
         },
         "required": [
           "url"
+        ],
+        "type": "object"
+      },
+      "DedicatedIpPool": {
+        "properties": {
+          "assigned_since": {
+            "description": "When the pool was set up for your team; null while it is set up. SES does not give a date for each address.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ips": {
+            "description": "The addresses in the pool now. Empty while the pool is set up, and until SES has added its first address.",
+            "example": [
+              "192.0.2.10",
+              "192.0.2.11"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "object": {
+            "enum": [
+              "dedicated_ip_pool"
+            ],
+            "type": "string"
+          },
+          "pool": {
+            "description": "The name of your team's pool in Amazon SES",
+            "example": "smtpfast-dip-clx0team0000",
+            "type": "string"
+          },
+          "region": {
+            "description": "The sending region. Mail from your domains in this region uses the pool.",
+            "example": "eu-west-2",
+            "type": "string"
+          },
+          "status": {
+            "description": "provisioning while the pool is set up, warming while part of your mail still uses the shared pool, active once warm-up is done.",
+            "enum": [
+              "provisioning",
+              "warming",
+              "active"
+            ],
+            "type": "string"
+          },
+          "warmup_checked_at": {
+            "description": "When SMTPfast last checked warmup_percent",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "warmup_percent": {
+            "description": "The share of your mail that left on the pool over the last day, as SES reports it for the whole pool. null before the first report.",
+            "example": 42,
+            "maximum": 100,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "object",
+          "region",
+          "pool",
+          "status",
+          "ips",
+          "warmup_percent",
+          "warmup_checked_at",
+          "assigned_since"
         ],
         "type": "object"
       },
@@ -5060,6 +5207,11 @@
           },
           "window": {
             "properties": {
+              "clamped": {
+                "description": "True when the data starts later than the window asked for",
+                "example": false,
+                "type": "boolean"
+              },
               "days": {
                 "example": 30,
                 "type": "integer"
@@ -5145,7 +5297,7 @@
             "type": "string"
           },
           "rates": {
-            "description": "Percentages with two decimals, as SES computes them. delivery, hard_bounce and soft_bounce are over sent; open and click over deliveries with SES open or click tracking; complaint over deliveries to providers that report complaints to SES.",
+            "description": "Percentages with two decimals. delivery, hard_bounce and soft_bounce are over sent; open and click over delivered emails that had SMTPfast open or click tracking; complaint over deliveries to providers that report complaints to SES.",
             "properties": {
               "click": {
                 "example": 4.02,
@@ -5190,6 +5342,26 @@
             "description": "Transient bounces",
             "example": 37,
             "type": "integer"
+          },
+          "sources": {
+            "additionalProperties": {
+              "enum": [
+                "amazon_ses_vdm",
+                "smtpfast_tracking"
+              ],
+              "type": "string"
+            },
+            "description": "Where each count comes from: amazon_ses_vdm, or smtpfast_tracking for opened and clicked.",
+            "example": {
+              "clicked": "smtpfast_tracking",
+              "complained": "amazon_ses_vdm",
+              "delivered": "amazon_ses_vdm",
+              "hard_bounced": "amazon_ses_vdm",
+              "opened": "smtpfast_tracking",
+              "sent": "amazon_ses_vdm",
+              "soft_bounced": "amazon_ses_vdm"
+            },
+            "type": "object"
           }
         },
         "required": [
@@ -5393,6 +5565,24 @@
                 "soft_bounced": {
                   "example": 33,
                   "type": "integer"
+                },
+                "sources": {
+                  "description": "Where opened and clicked come from: SMTPfast's own tracking.",
+                  "properties": {
+                    "clicked": {
+                      "example": "smtpfast_tracking",
+                      "type": "string"
+                    },
+                    "opened": {
+                      "example": "smtpfast_tracking",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "opened",
+                    "clicked"
+                  ],
+                  "type": "object"
                 }
               },
               "required": [
@@ -5497,7 +5687,16 @@
                     "soft_bounce": 0.27
                   },
                   "sent": 12480,
-                  "soft_bounced": 34
+                  "soft_bounced": 34,
+                  "sources": {
+                    "clicked": "smtpfast_tracking",
+                    "complained": "amazon_ses_vdm",
+                    "delivered": "amazon_ses_vdm",
+                    "hard_bounced": "amazon_ses_vdm",
+                    "opened": "smtpfast_tracking",
+                    "sent": "amazon_ses_vdm",
+                    "soft_bounced": "amazon_ses_vdm"
+                  }
                 },
                 {
                   "clicked": 0,
@@ -5516,7 +5715,16 @@
                     "soft_bounce": 0.29
                   },
                   "sent": 4200,
-                  "soft_bounced": 12
+                  "soft_bounced": 12,
+                  "sources": {
+                    "clicked": "smtpfast_tracking",
+                    "complained": "amazon_ses_vdm",
+                    "delivered": "amazon_ses_vdm",
+                    "hard_bounced": "amazon_ses_vdm",
+                    "opened": "smtpfast_tracking",
+                    "sent": "amazon_ses_vdm",
+                    "soft_bounced": "amazon_ses_vdm"
+                  }
                 },
                 {
                   "clicked": 0,
@@ -5535,7 +5743,16 @@
                     "soft_bounce": 0.31
                   },
                   "sent": 1300,
-                  "soft_bounced": 4
+                  "soft_bounced": 4,
+                  "sources": {
+                    "clicked": "smtpfast_tracking",
+                    "complained": "amazon_ses_vdm",
+                    "delivered": "amazon_ses_vdm",
+                    "hard_bounced": "amazon_ses_vdm",
+                    "opened": "smtpfast_tracking",
+                    "sent": "amazon_ses_vdm",
+                    "soft_bounced": "amazon_ses_vdm"
+                  }
                 },
                 {
                   "clicked": 0,
@@ -5554,7 +5771,16 @@
                     "soft_bounce": 0.18
                   },
                   "sent": 1100,
-                  "soft_bounced": 2
+                  "soft_bounced": 2,
+                  "sources": {
+                    "clicked": "smtpfast_tracking",
+                    "complained": "amazon_ses_vdm",
+                    "delivered": "amazon_ses_vdm",
+                    "hard_bounced": "amazon_ses_vdm",
+                    "opened": "smtpfast_tracking",
+                    "sent": "amazon_ses_vdm",
+                    "soft_bounced": "amazon_ses_vdm"
+                  }
                 },
                 {
                   "clicked": 0,
@@ -5573,7 +5799,16 @@
                     "soft_bounce": 0.87
                   },
                   "sent": 920,
-                  "soft_bounced": 8
+                  "soft_bounced": 8,
+                  "sources": {
+                    "clicked": "smtpfast_tracking",
+                    "complained": "amazon_ses_vdm",
+                    "delivered": "amazon_ses_vdm",
+                    "hard_bounced": "amazon_ses_vdm",
+                    "opened": "smtpfast_tracking",
+                    "sent": "amazon_ses_vdm",
+                    "soft_bounced": "amazon_ses_vdm"
+                  }
                 }
               ],
               "source": "amazon_ses_vdm",
@@ -5594,7 +5829,16 @@
                   "soft_bounce": 0.3
                 },
                 "sent": 20000,
-                "soft_bounced": 60
+                "soft_bounced": 60,
+                "sources": {
+                  "clicked": "smtpfast_tracking",
+                  "complained": "amazon_ses_vdm",
+                  "delivered": "amazon_ses_vdm",
+                  "hard_bounced": "amazon_ses_vdm",
+                  "opened": "smtpfast_tracking",
+                  "sent": "amazon_ses_vdm",
+                  "soft_bounced": "amazon_ses_vdm"
+                }
               }
             },
             "properties": {
@@ -5724,6 +5968,24 @@
           "soft_bounced": {
             "example": 33,
             "type": "integer"
+          },
+          "sources": {
+            "description": "Where opened and clicked come from: SMTPfast's own tracking.",
+            "properties": {
+              "clicked": {
+                "example": "smtpfast_tracking",
+                "type": "string"
+              },
+              "opened": {
+                "example": "smtpfast_tracking",
+                "type": "string"
+              }
+            },
+            "required": [
+              "opened",
+              "clicked"
+            ],
+            "type": "object"
           }
         },
         "required": [
@@ -5859,7 +6121,7 @@
             ]
           },
           "report_address": {
-            "description": "The address to add to the domain's DMARC rua, as mailto:<report_address>. Unique to this domain; adding the domain again after removing it gives a new one.",
+            "description": "The address to add to the domain's DMARC rua, as mailto:<report_address>. Unique to this domain; adding the domain again after removing it gives the same one.",
             "example": "k3x9q2m7v8p4w1za@dmarc.example.com",
             "type": "string"
           },
@@ -6897,16 +7159,19 @@
             "description": "Every event of the email, oldest first.",
             "example": [
               {
+                "is_bot": null,
                 "metadata": null,
                 "timestamp": "2026-04-05T12:00:00Z",
                 "type": "queued"
               },
               {
+                "is_bot": null,
                 "metadata": null,
                 "timestamp": "2026-04-05T12:00:01Z",
                 "type": "sent"
               },
               {
+                "is_bot": null,
                 "metadata": null,
                 "timestamp": "2026-04-05T12:00:03Z",
                 "type": "delivered"
@@ -6914,6 +7179,14 @@
             ],
             "items": {
               "properties": {
+                "is_bot": {
+                  "description": "Opens and clicks: whether a program made the request, such as a link scanner or Apple Mail Privacy Protection, instead of a person. Null for every other event, and for opens and clicks recorded before SMTPfast flagged bots.",
+                  "example": null,
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
                 "metadata": {
                   "additionalProperties": true,
                   "description": "Event details such as the bounce type or the clicked URL",
@@ -6927,7 +7200,7 @@
                   "type": "string"
                 },
                 "type": {
-                  "description": "queued, scheduled, sending, retrying, sent, delivered, delivery_delayed, bounced, complained, opened, clicked, failed, suppressed or unsubscribed",
+                  "description": "queued, scheduled, sending, retrying, sent, delivered, delivery_delayed, bounced, auto_replied (an automatic reply such as out of office, not a bounce), complained, opened, clicked, failed, suppressed or unsubscribed",
                   "example": "delivered",
                   "type": "string"
                 }
@@ -6959,7 +7232,7 @@
             "type": "string"
           },
           "last_event": {
-            "description": "The type of the newest event, or the status when the email has no events yet. Resend-compatible.",
+            "description": "The type of the newest event other than auto_replied, or the status when the email has no events yet. Resend-compatible.",
             "example": "delivered",
             "type": "string"
           },
@@ -9565,6 +9838,14 @@
             "example": "cmevt123",
             "type": "string"
           },
+          "is_bot": {
+            "description": "Opens and clicks: whether a program made the request, such as a link scanner or Apple Mail Privacy Protection, instead of a person. Null for every other event, and for opens and clicks recorded before SMTPfast flagged bots.",
+            "example": false,
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
           "object": {
             "example": "event",
             "type": "string"
@@ -9660,7 +9941,7 @@
             "type": "string"
           },
           "open_rate": {
-            "description": "opened / tracked_delivered. Apple Mail Privacy Protection loads the open pixel before anyone reads the email, so the icloud rate reads high.",
+            "description": "opened / tracked_delivered. Apple Mail Privacy Protection loads the open pixel before anyone reads the email, so the icloud rate reads high, or low with bots=exclude, which leaves those opens out.",
             "example": 50.89,
             "type": [
               "number",
@@ -10797,10 +11078,10 @@
             "type": "string"
           },
           "request_body": {
-            "description": "The JSON body sent. As stored: secrets are replaced with \"[redacted]\", email content and attachment content with their size, long arrays and bodies are cut. null when no body was kept (successful GET calls keep sizes only), and for a member's key on requests made by other members' keys (owners and admins see every body)."
+            "description": "The JSON body sent. As stored: secrets are replaced with \"[redacted]\", email content and attachment content with their size, long arrays and bodies are cut. null when no body was kept (successful GET calls keep sizes only), and for requests made by another API key. The dashboard shows owners and admins every body."
           },
           "response_body": {
-            "description": "The JSON body returned. As stored: secrets are replaced with \"[redacted]\", email content and attachment content with their size, long arrays and bodies are cut. null when no body was kept (successful GET calls keep sizes only), and for a member's key on requests made by other members' keys (owners and admins see every body)."
+            "description": "The JSON body returned. As stored: secrets are replaced with \"[redacted]\", email content and attachment content with their size, long arrays and bodies are cut. null when no body was kept (successful GET calls keep sizes only), and for requests made by another API key. The dashboard shows owners and admins every body."
           },
           "response_status": {
             "example": 200,
@@ -11821,10 +12102,22 @@
                     },
                     {
                       "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "items": {},
+                      "maxItems": 500,
+                      "type": "array"
+                    },
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
                     }
                   ]
                 },
-                "description": "Values by variable key. A missing value uses the inline fallback ({{{KEY|default}}}), then the variable's fallback_value. A declared variable with neither must be given a value: otherwise the send answers 422 and lists the keys in missing_variables, before anything is charged or queued. Values are inserted as text: HTML-escaped, and never parsed as Markdown. FIRST_NAME, LAST_NAME and EMAIL fill the contact tags of the same name.",
+                "description": "Values by variable key. A missing value uses the inline fallback ({{{KEY|default}}}), then the variable's fallback_value. A declared variable with neither must be given a value: otherwise the send answers 422 and lists the keys in missing_variables, before anything is charged or queued. Values are inserted as text: HTML-escaped, and never parsed as Markdown. FIRST_NAME, LAST_NAME and EMAIL fill the contact tags of the same name. A template with template_syntax \"logic\" also takes booleans, lists for {{#each items}} and objects for a nested tag such as {{order.total}}; any other template answers 400 for them. Up to 500 items in a list, 5 levels and 5,000 nested values in all. A loop that makes the email too large answers 422 with code html_too_complex.",
                 "example": {
                   "PRICE": 49,
                   "PRODUCT": "Desk lamp"
@@ -12801,6 +13094,15 @@
               "string",
               "null"
             ]
+          },
+          "template_syntax": {
+            "description": "Not in Resend. Whether {{#if}} and {{#each}} run in this template.",
+            "enum": [
+              "basic",
+              "logic"
+            ],
+            "example": "basic",
+            "type": "string"
           },
           "text": {
             "example": "Thanks for ordering {{{PRODUCT}}}.",
@@ -13820,6 +14122,15 @@
               "null"
             ]
           },
+          "template_syntax": {
+            "default": "basic",
+            "description": "Not in Resend. \"logic\" runs {{#if}}, {{#unless}}, {{#each}} and {{else}} in the subject, preview text and body of this template. \"basic\" has merge tags only: logic tags render empty and the text inside them stays. Everything saved without this field is basic. A change goes live when you publish. With logic on, a save with a block that is not closed or not known answers 400 with the line, and the HTML may hold 1,000 merge tags once its loops have run.",
+            "enum": [
+              "basic",
+              "logic"
+            ],
+            "type": "string"
+          },
           "text": {
             "description": "Plain-text body. When left out, the text part is generated from the HTML at send time. Exactly \"\" stops that, as in Resend; the email then carries an empty plain-text alternative.",
             "type": [
@@ -13901,6 +14212,7 @@
                 "contact.updated",
                 "contact.deleted",
                 "contact.subscribed",
+                "email.auto_replied",
                 "inbox.email.received",
                 "inbox.thread.assigned",
                 "inbox.thread.unassigned",
@@ -14261,6 +14573,7 @@
                 "contact.updated",
                 "contact.deleted",
                 "contact.subscribed",
+                "email.auto_replied",
                 "inbox.email.received",
                 "inbox.thread.assigned",
                 "inbox.thread.unassigned",
@@ -14455,7 +14768,7 @@
             "type": "string"
           },
           "payload": {
-            "description": "The body that was sent, parsed as JSON: { type, data, timestamp }. In email events data.to is every To address of the email; email.bounced adds bounced_recipients and email.complained adds complained_recipients, the addresses Amazon SES reported.",
+            "description": "The body that was sent, parsed as JSON: { type, data, timestamp }. In email events data.to is every To address of the email; email.bounced adds bounced_recipients, email.complained adds complained_recipients and email.auto_replied adds auto_replied_recipients, the addresses Amazon SES reported.",
             "example": {
               "data": {
                 "email_id": "email_abc123",
@@ -14547,6 +14860,7 @@
                 "contact.updated",
                 "contact.deleted",
                 "contact.subscribed",
+                "email.auto_replied",
                 "inbox.email.received",
                 "inbox.thread.assigned",
                 "inbox.thread.unassigned",
@@ -15178,7 +15492,7 @@
     },
     "/v1/agents": {
       "get": {
-        "description": "The team's agents, newest first, with cursor paging (limit, after, before). Requires the apikey:manage scope when called with an API key, and a key with inbox, send or recipient limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
+        "description": "The team's agents, newest first, with cursor paging (limit, after, before). Requires the apikey:manage scope when called with an API key, and a key with inbox, send, recipient or domain limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
         "operationId": "listAgents",
         "parameters": [
           {
@@ -15314,7 +15628,7 @@
         "x-sdk-method": "list"
       },
       "post": {
-        "description": "Create an agent in one call: an inbox for the address and an API key limited to that inbox, with the scopes and limits given. Without limits the key may send 20 emails per hour and 100 per day; without scopes it gets email:send and inbound:read. The address goes on one of the team's domains that is verified and has receiving on; give a local part alone when the team has one such domain. The inbox counts against the team's inbox limit and the key against its key limit. The key is in the response once, as api_key; store it securely. Nothing is created when any step fails. Needs domain:write as well as apikey:manage. Only team owners and admins can do this. Requires the apikey:manage scope when called with an API key, and a key with inbox, send or recipient limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
+        "description": "Create an agent in one call: an inbox for the address and an API key limited to that inbox, with the scopes and limits given. Without limits the key may send 20 emails per hour and 100 per day; without scopes it gets email:send and inbound:read. The address goes on one of the team's domains that is verified and has receiving on; give a local part alone when the team has one such domain. The inbox counts against the team's inbox limit and the key against its key limit. The key is in the response once, as api_key; store it securely. Nothing is created when any step fails. Needs domain:write as well as apikey:manage. Only team owners and admins can do this. Requires the apikey:manage scope when called with an API key, and a key with inbox, send, recipient or domain limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
         "operationId": "createAgent",
         "requestBody": {
           "content": {
@@ -15501,7 +15815,7 @@
     },
     "/v1/agents/{id}": {
       "delete": {
-        "description": "Revoke the agent's key and remove the agent. The inbox and its mail stay unless delete_inbox=true, which also needs domain:write. Only team owners and admins can do this. Requires the apikey:manage scope when called with an API key, and a key with inbox, send or recipient limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
+        "description": "Revoke the agent's key and remove the agent. The inbox and its mail stay unless delete_inbox=true, which also needs domain:write. Only team owners and admins can do this. Requires the apikey:manage scope when called with an API key, and a key with inbox, send, recipient or domain limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
         "operationId": "deleteAgent",
         "parameters": [
           {
@@ -15629,7 +15943,7 @@
         "x-sdk-method": "delete"
       },
       "get": {
-        "description": "One agent, with its address, inbox and the state of its key. Requires the apikey:manage scope when called with an API key, and a key with inbox, send or recipient limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
+        "description": "One agent, with its address, inbox and the state of its key. Requires the apikey:manage scope when called with an API key, and a key with inbox, send, recipient or domain limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
         "operationId": "getAgent",
         "parameters": [
           {
@@ -15714,7 +16028,7 @@
         "x-sdk-method": "get"
       },
       "patch": {
-        "description": "Rename the agent, change its key's send and recipient limits or MCP confirmations, or suspend and resume it. status suspended switches the key off without revoking it; active switches it back on. A limit that gets looser follows the API key rules: a calling key may only set limits within its own, and only a member with the same or a higher role may loosen a key someone else made. When the key was revoked, rotate it first (409). Only team owners and admins can do this. Requires the apikey:manage scope when called with an API key, and a key with inbox, send or recipient limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
+        "description": "Rename the agent, change its key's send and recipient limits or MCP confirmations, or suspend and resume it. status suspended switches the key off without revoking it; active switches it back on. A limit that gets looser follows the API key rules: a calling key may only set limits within its own, and only a member with the same or a higher role may loosen a key someone else made. When the key was revoked, rotate it first (409). Only team owners and admins can do this. Requires the apikey:manage scope when called with an API key, and a key with inbox, send, recipient or domain limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
         "operationId": "updateAgent",
         "parameters": [
           {
@@ -15876,7 +16190,7 @@
     },
     "/v1/agents/{id}/rotate-key": {
       "post": {
-        "description": "A new key for the agent with the same scopes and limits, limited to the agent's inbox; the old key is revoked at the same moment. The new key is in the response once, as api_key. A suspended agent's new key starts switched off. Only team owners and admins can do this. Requires the apikey:manage scope when called with an API key, and a key with inbox, send or recipient limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
+        "description": "A new key for the agent with the same scopes and limits, limited to the agent's inbox; the old key is revoked at the same moment. The new key is in the response once, as api_key. A suspended agent's new key starts switched off. Only team owners and admins can do this. Requires the apikey:manage scope when called with an API key, and a key with inbox, send, recipient or domain limits is refused with 403 key_restricted, so an agent's own key can never reach this API. Called with an API key, the agent's key gets only scopes the calling key has. Available to teams with agents enabled; other teams get 404.",
         "operationId": "rotateAgentKey",
         "parameters": [
           {
@@ -17884,7 +18198,7 @@
     },
     "/v1/automations/{id}/archive": {
       "post": {
-        "description": "End a paused automation for good: every live run exits, and the automation and its numbers become read-only. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
+        "description": "End a paused or draft automation for good: every live run exits, and the automation and its numbers become read-only. Available to teams with automations enabled; other teams get 404. Requires the email:send scope, and a key without inbox, recipient, send or domain limits.",
         "operationId": "archiveAutomation",
         "parameters": [
           {
@@ -20760,6 +21074,10 @@
                         "handed_off": 1238,
                         "hard_bounce_rate": 0.3,
                         "hard_bounced": 4,
+                        "human_click_rate": 14.2,
+                        "human_clicked": 171,
+                        "human_open_rate": 33.4,
+                        "human_opened": 402,
                         "open_rate": 59.4,
                         "opened": 714,
                         "queued": 0,
@@ -20901,6 +21219,10 @@
                     "handed_off": 0,
                     "hard_bounce_rate": 0,
                     "hard_bounced": 0,
+                    "human_click_rate": 0,
+                    "human_clicked": 0,
+                    "human_open_rate": 0,
+                    "human_opened": 0,
                     "open_rate": 0,
                     "opened": 0,
                     "queued": 0,
@@ -20969,6 +21291,26 @@
               }
             },
             "description": "Forbidden - domain not verified (code domain_not_verified) or insufficient permissions (code missing_scope or key_restricted)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The request is well formed but cannot be carried out in the current state, for example an unpublished template"
           },
           "429": {
             "content": {
@@ -21208,6 +21550,16 @@
             },
             "description": "Resource not found"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict - the resource already exists or changed meanwhile"
+          },
           "429": {
             "content": {
               "application/json": {
@@ -21270,6 +21622,7 @@
                   "links": [
                     {
                       "clicks": 42,
+                      "human_clicks": 31,
                       "url": "https://example.com/pricing"
                     }
                   ],
@@ -21287,6 +21640,10 @@
                     "handed_off": 1238,
                     "hard_bounce_rate": 0.3,
                     "hard_bounced": 4,
+                    "human_click_rate": 14.2,
+                    "human_clicked": 171,
+                    "human_open_rate": 33.4,
+                    "human_opened": 402,
                     "open_rate": 59.4,
                     "opened": 714,
                     "queued": 0,
@@ -21319,12 +21676,14 @@
                         {
                           "created_at": "2026-05-02T08:00:33.000Z",
                           "id": "clx_event123",
+                          "is_bot": null,
                           "metadata": {},
                           "type": "delivered"
                         },
                         {
                           "created_at": "2026-05-02T09:12:40.000Z",
                           "id": "clx_event124",
+                          "is_bot": false,
                           "metadata": {
                             "url": "https://example.com/pricing"
                           },
@@ -21476,6 +21835,10 @@
                     "handed_off": 0,
                     "hard_bounce_rate": 0,
                     "hard_bounced": 0,
+                    "human_click_rate": 0,
+                    "human_clicked": 0,
+                    "human_open_rate": 0,
+                    "human_opened": 0,
                     "open_rate": 0,
                     "opened": 0,
                     "queued": 0,
@@ -21565,6 +21928,16 @@
             },
             "description": "Conflict - the resource already exists or changed meanwhile"
           },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The request is well formed but cannot be carried out in the current state, for example an unpublished template"
+          },
           "429": {
             "content": {
               "application/json": {
@@ -21640,6 +22013,10 @@
                     "handed_off": 1238,
                     "hard_bounce_rate": 0.3,
                     "hard_bounced": 4,
+                    "human_click_rate": 14.2,
+                    "human_clicked": 171,
+                    "human_open_rate": 33.4,
+                    "human_opened": 402,
                     "open_rate": 59.4,
                     "opened": 714,
                     "queued": 0,
@@ -21719,6 +22096,16 @@
             },
             "description": "Resource not found"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict - the resource already exists or changed meanwhile"
+          },
           "429": {
             "content": {
               "application/json": {
@@ -21794,6 +22181,10 @@
                     "handed_off": 0,
                     "hard_bounce_rate": 0,
                     "hard_bounced": 0,
+                    "human_click_rate": 0,
+                    "human_clicked": 0,
+                    "human_open_rate": 0,
+                    "human_opened": 0,
                     "open_rate": 0,
                     "opened": 0,
                     "queued": 0,
@@ -21872,6 +22263,16 @@
               }
             },
             "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict - the resource already exists or changed meanwhile"
           },
           "429": {
             "content": {
@@ -22050,6 +22451,10 @@
                       "handed_off": 0,
                       "hard_bounce_rate": 0,
                       "hard_bounced": 0,
+                      "human_click_rate": 0,
+                      "human_clicked": 0,
+                      "human_open_rate": 0,
+                      "human_opened": 0,
                       "open_rate": 0,
                       "opened": 0,
                       "queued": 0,
@@ -22407,6 +22812,10 @@
                     "handed_off": 0,
                     "hard_bounce_rate": 0,
                     "hard_bounced": 0,
+                    "human_click_rate": 0,
+                    "human_clicked": 0,
+                    "human_open_rate": 0,
+                    "human_opened": 0,
                     "open_rate": 0,
                     "opened": 0,
                     "queued": 0,
@@ -22497,6 +22906,26 @@
               }
             },
             "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict - the resource already exists or changed meanwhile"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The request is well formed but cannot be carried out in the current state, for example an unpublished template"
           },
           "429": {
             "content": {
@@ -22730,6 +23159,10 @@
                     "handed_off": 1238,
                     "hard_bounce_rate": 0.3,
                     "hard_bounced": 4,
+                    "human_click_rate": 14.2,
+                    "human_clicked": 171,
+                    "human_open_rate": 33.4,
+                    "human_opened": 402,
                     "open_rate": 59.4,
                     "opened": 714,
                     "queued": 0,
@@ -24052,7 +24485,7 @@
             }
           },
           {
-            "description": "Filter contacts by manual segment",
+            "description": "Filter contacts by segment, manual or dynamic",
             "in": "query",
             "name": "segment_id",
             "schema": {
@@ -24150,6 +24583,16 @@
               }
             },
             "description": "Forbidden - domain not verified (code domain_not_verified) or insufficient permissions (code missing_scope or key_restricted)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
           },
           "429": {
             "content": {
@@ -25138,6 +25581,16 @@
             },
             "description": "Resource not found"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict - the resource already exists or changed meanwhile"
+          },
           "429": {
             "content": {
               "application/json": {
@@ -25347,6 +25800,16 @@
             },
             "description": "Resource not found"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict - the resource already exists or changed meanwhile"
+          },
           "429": {
             "content": {
               "application/json": {
@@ -25445,6 +25908,16 @@
               }
             },
             "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict - the resource already exists or changed meanwhile"
           },
           "429": {
             "content": {
@@ -25687,13 +26160,129 @@
         "x-sdk-method": "update"
       }
     },
+    "/v1/dedicated-ips": {
+      "get": {
+        "description": "Your team's dedicated IP pools, one item per region, with the addresses Amazon SES has in each and how far the warm-up is. The pools are managed: SES adds and removes addresses as your volume changes, so do not treat ips as a fixed allowlist. Addresses are read from SES and can be up to 10 minutes old. The list is empty when your team does not have the dedicated IP add-on, and it never holds another team's addresses. All regions come in one answer, so there is no paging. 503 with code dedicated_ips_unavailable and Retry-After when SES cannot answer. Requires the domain:read scope.",
+        "operationId": "listDedicatedIps",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "assigned_since": "2026-12-12T14:20:00.000Z",
+                      "ips": [
+                        "192.0.2.10",
+                        "192.0.2.11"
+                      ],
+                      "object": "dedicated_ip_pool",
+                      "pool": "smtpfast-dip-clx0team0000",
+                      "region": "eu-west-2",
+                      "status": "warming",
+                      "warmup_checked_at": "2026-12-30T09:00:00.000Z",
+                      "warmup_percent": 42
+                    }
+                  ],
+                  "has_more": false,
+                  "object": "list"
+                },
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/DedicatedIpPool"
+                      },
+                      "type": "array"
+                    },
+                    "has_more": {
+                      "example": false,
+                      "type": "boolean"
+                    },
+                    "object": {
+                      "example": "list",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "object",
+                    "has_more",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The team's dedicated IP pools"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid or missing API key (code invalid_api_key or missing_api_key)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified (code domain_not_verified) or insufficient permissions (code missing_scope or key_restricted)"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit exceeded - retry after the period in the Retry-After header when present. code says which limit, such as rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Amazon SES could not answer - retry after the Retry-After header"
+          }
+        },
+        "summary": "List dedicated IPs",
+        "tags": [
+          "Domains"
+        ],
+        "x-sdk-group": [
+          "dedicatedIps"
+        ],
+        "x-sdk-method": "list"
+      }
+    },
     "/v1/deliverability": {
       "get": {
-        "description": "Your team's delivery, opens, clicks, bounces and complaints by mailbox provider (Gmail, Outlook, Yahoo, Apple, other), from Amazon SES Virtual Deliverability Manager, plus the SES advisor's recommendations for your verified domains in plain words, each with its fix. Only your own team's sending and domains are ever read. opened and clicked count only Amazon SES's own open and click tracking, which SMTPfast does not use, so they are usually 0; GET /v1/emails/metrics with include=providers has opens and clicks by provider from our own tracking. Numbers refresh hourly and count emails with one recipient. Included on the Growth and Scale plans: 403 with code plan_upgrade_required below Growth. 503 with code deliverability_unavailable and Retry-After when SES cannot answer. Available to teams with deliverability insights enabled; other teams get 404. Requires the email:read scope.",
+        "description": "Your team's delivery, opens, clicks, bounces and complaints by mailbox provider (Gmail, Outlook, Yahoo, Apple, other), mostly from Amazon SES Virtual Deliverability Manager, plus the SES advisor's recommendations for your verified domains in plain words, each with its fix. Only your own team's sending and domains are ever read. opened and clicked come from SMTPfast's own tracking, not from SES, and sources says where each number comes from. Numbers refresh hourly. The SES numbers count emails with one recipient only. Included on the Growth and Scale plans: 403 with code plan_upgrade_required below Growth. 503 with code deliverability_unavailable and Retry-After when SES cannot answer. Available to teams with deliverability insights enabled; other teams get 404. Requires the email:read scope.",
         "operationId": "getDeliverability",
         "parameters": [
           {
-            "description": "The window: the last 7, 30 or 60 days, ending at the current hour (UTC). SES keeps 60 days of these metrics.",
+            "description": "The window: the last 7, 30 or 60 full days, ending at the last midnight UTC. SES keeps 60 days of these metrics.",
             "in": "query",
             "name": "days",
             "schema": {
@@ -25737,6 +26326,7 @@
                   ],
                   "tenant_ready": true,
                   "window": {
+                    "clamped": false,
                     "days": 30,
                     "from": "2026-03-06T00:00:00.000Z",
                     "providers": [
@@ -25757,7 +26347,16 @@
                           "soft_bounce": 0.27
                         },
                         "sent": 12480,
-                        "soft_bounced": 34
+                        "soft_bounced": 34,
+                        "sources": {
+                          "clicked": "smtpfast_tracking",
+                          "complained": "amazon_ses_vdm",
+                          "delivered": "amazon_ses_vdm",
+                          "hard_bounced": "amazon_ses_vdm",
+                          "opened": "smtpfast_tracking",
+                          "sent": "amazon_ses_vdm",
+                          "soft_bounced": "amazon_ses_vdm"
+                        }
                       },
                       {
                         "clicked": 0,
@@ -25776,7 +26375,16 @@
                           "soft_bounce": 0.29
                         },
                         "sent": 4200,
-                        "soft_bounced": 12
+                        "soft_bounced": 12,
+                        "sources": {
+                          "clicked": "smtpfast_tracking",
+                          "complained": "amazon_ses_vdm",
+                          "delivered": "amazon_ses_vdm",
+                          "hard_bounced": "amazon_ses_vdm",
+                          "opened": "smtpfast_tracking",
+                          "sent": "amazon_ses_vdm",
+                          "soft_bounced": "amazon_ses_vdm"
+                        }
                       },
                       {
                         "clicked": 0,
@@ -25795,7 +26403,16 @@
                           "soft_bounce": 0.31
                         },
                         "sent": 1300,
-                        "soft_bounced": 4
+                        "soft_bounced": 4,
+                        "sources": {
+                          "clicked": "smtpfast_tracking",
+                          "complained": "amazon_ses_vdm",
+                          "delivered": "amazon_ses_vdm",
+                          "hard_bounced": "amazon_ses_vdm",
+                          "opened": "smtpfast_tracking",
+                          "sent": "amazon_ses_vdm",
+                          "soft_bounced": "amazon_ses_vdm"
+                        }
                       },
                       {
                         "clicked": 0,
@@ -25814,7 +26431,16 @@
                           "soft_bounce": 0.18
                         },
                         "sent": 1100,
-                        "soft_bounced": 2
+                        "soft_bounced": 2,
+                        "sources": {
+                          "clicked": "smtpfast_tracking",
+                          "complained": "amazon_ses_vdm",
+                          "delivered": "amazon_ses_vdm",
+                          "hard_bounced": "amazon_ses_vdm",
+                          "opened": "smtpfast_tracking",
+                          "sent": "amazon_ses_vdm",
+                          "soft_bounced": "amazon_ses_vdm"
+                        }
                       },
                       {
                         "clicked": 0,
@@ -25833,7 +26459,16 @@
                           "soft_bounce": 0.87
                         },
                         "sent": 920,
-                        "soft_bounced": 8
+                        "soft_bounced": 8,
+                        "sources": {
+                          "clicked": "smtpfast_tracking",
+                          "complained": "amazon_ses_vdm",
+                          "delivered": "amazon_ses_vdm",
+                          "hard_bounced": "amazon_ses_vdm",
+                          "opened": "smtpfast_tracking",
+                          "sent": "amazon_ses_vdm",
+                          "soft_bounced": "amazon_ses_vdm"
+                        }
                       }
                     ],
                     "to": "2026-04-05T00:00:00.000Z",
@@ -25854,7 +26489,16 @@
                         "soft_bounce": 0.3
                       },
                       "sent": 20000,
-                      "soft_bounced": 60
+                      "soft_bounced": 60,
+                      "sources": {
+                        "clicked": "smtpfast_tracking",
+                        "complained": "amazon_ses_vdm",
+                        "delivered": "amazon_ses_vdm",
+                        "hard_bounced": "amazon_ses_vdm",
+                        "opened": "smtpfast_tracking",
+                        "sent": "amazon_ses_vdm",
+                        "soft_bounced": "amazon_ses_vdm"
+                      }
                     }
                   }
                 },
@@ -26182,11 +26826,27 @@
                       },
                       "variables": {
                         "additionalProperties": {
-                          "type": [
-                            "string",
-                            "number"
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "items": {},
+                              "type": "array"
+                            },
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            }
                           ]
                         },
+                        "description": "As in a template send: booleans, lists and objects are for a template with template_syntax \"logic\".",
                         "type": "object"
                       }
                     },
@@ -27665,7 +28325,7 @@
         "x-sdk-method": "getClaimRecord"
       },
       "post": {
-        "description": "Checks the claim TXT record and moves a never-verified domain from the account that holds it to the caller's team, with its verification reset and any mail the previous holder still had queued through it cancelled. POST /v1/domains answers 409 with code domain_claimable and the record when this applies. 422 claim_record_missing when the record is not visible, 503 dns_unavailable when the lookup itself failed. The previous holder is notified. Requires the domain:write scope; 20 checks per hour per team.",
+        "description": "Checks the claim TXT record and moves a never-verified domain from the account that holds it to the caller's team, with its verification reset and any mail the previous holder still had queued through it cancelled. POST /v1/domains answers 409 with code domain_claimable and the record when this applies. 422 claim_record_missing when the record is not visible, 503 dns_unavailable when the lookup itself failed. The previous holder is notified. Requires the domain:write scope and an owner or admin; 20 checks per hour per team.",
         "operationId": "claimDomain",
         "requestBody": {
           "content": {
@@ -29646,6 +30306,16 @@
             },
             "description": "Forbidden - domain not verified (code domain_not_verified) or insufficient permissions (code missing_scope or key_restricted)"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict - the resource already exists or changed meanwhile"
+          },
           "413": {
             "content": {
               "application/json": {
@@ -29699,7 +30369,7 @@
     },
     "/v1/emails/batch": {
       "post": {
-        "description": "Queue up to 100 emails in a single request. The body is a JSON array of email objects, each using the same shape as the single-send endpoint, attachments included. Validation runs on every item before any are queued: a malformed item rejects the whole batch with 400. Each item's attachments get the checks of POST /v1/emails (413 over a size limit, 422 for a file type Amazon SES blocks), and the error names the item by its index; all the attachments in one batch together can be at most 25 MB (413). Suppressed recipients (to, cc and bcc) are dropped per row; a row left with no deliverable To recipient is recorded with status \"failed\". The batch is accepted whole or not at all: every email is recorded and queued, or none is, so there is no partial success to reconcile. A 4xx means nothing was queued. After a 5xx or a lost response, retry with the same Idempotency-Key: you get the first answer if the batch was accepted, or a fresh attempt if it was not.",
+        "description": "Queue up to 100 emails in a single request. The body is a JSON array of email objects, each using the same shape as the single-send endpoint, attachments included. Validation runs on every item before any are queued: a malformed item rejects the whole batch with 400. Each item's attachments get the checks of POST /v1/emails (413 over a size limit, 422 for a file type Amazon SES blocks), and the error names the item by its index; all the attachments in one batch together can be at most 25 MB (413). Rendered template bodies in one batch can be at most 25 million characters together (413). Suppressed recipients (to, cc and bcc) are dropped per row; a row left with no deliverable To recipient is recorded with status \"failed\". The batch is accepted whole or not at all: every email is recorded and queued, or none is, so there is no partial success to reconcile. A 4xx means nothing was queued. After a 5xx or a lost response, retry with the same Idempotency-Key: you get the first answer if the batch was accepted, or a fresh attempt if it was not.",
         "operationId": "sendEmailBatch",
         "parameters": [
           {
@@ -29985,7 +30655,7 @@
     },
     "/v1/emails/metrics": {
       "get": {
-        "description": "Resend-compatible counts and rates over a date range, for transactional and broadcast email together. Leave dimensions out for one totals row; add period, domain, email or broadcast (email and broadcast cannot be combined) to break the numbers down. Each lifecycle timestamp counts in its own period: sent by when the email was sent, bounced by when it bounced, and so on. Ranges are calendar dates in timezone (UTC by default), so the default \"last 7 days\" starts at midnight six days ago, while GET /v1/analytics?days=7 is a rolling 7 x 24 hours ending now; the two can disagree. Sends where every recipient is the SES mailbox simulator are left out. Rates are percentages with one decimal. bounce_rate counts hard bounces only, as SES does (bounced_hard: permanent plus undetermined); bounced_soft and soft_bounce_rate count transient bounces such as a full mailbox, and bounced counts both. Open and click metrics need tracking on. Add include=providers for a breakdown by mailbox provider (Gmail, Outlook, iCloud, Yahoo, Proton, other). Requires the email:read scope.",
+        "description": "Resend-compatible counts and rates over a date range, for transactional and broadcast email together. Leave dimensions out for one totals row; add period, domain, email or broadcast (email and broadcast cannot be combined) to break the numbers down. Each lifecycle timestamp counts in its own period: sent by when the email was sent, bounced by when it bounced, and so on. Ranges are calendar dates in timezone (UTC by default), so the default \"last 7 days\" starts at midnight six days ago, while GET /v1/analytics?days=7 is a rolling 7 x 24 hours ending now; the two can disagree. Sends where every recipient is the SES mailbox simulator are left out. Rates are percentages with one decimal. bounce_rate counts hard bounces only, as SES does (bounced_hard: permanent plus undetermined); bounced_soft and soft_bounce_rate count transient bounces such as a full mailbox, and bounced counts both. Open and click metrics need tracking on. Opens and clicks by bots count unless bots=exclude. Add include=providers for a breakdown by mailbox provider (Gmail, Outlook, iCloud, Yahoo, Proton, other). Requires the email:read scope.",
         "operationId": "getEmailMetrics",
         "parameters": [
           {
@@ -30078,6 +30748,19 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "description": "exclude leaves opens and clicks made by programs, such as link scanners and Apple Mail Privacy Protection, out of opened, unique_opened, clicked, unique_clicked, both rates and the providers breakdown, as the dashboard does. An email then counts from its first human open or click. Opens and clicks recorded before SMTPfast flagged bots count as human. Not part of Resend's API.",
+            "in": "query",
+            "name": "bots",
+            "schema": {
+              "default": "include",
+              "enum": [
+                "include",
+                "exclude"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -30125,6 +30808,15 @@
                 },
                 "schema": {
                   "properties": {
+                    "bots": {
+                      "description": "Whether the open and click numbers count bots",
+                      "enum": [
+                        "include",
+                        "exclude"
+                      ],
+                      "example": "include",
+                      "type": "string"
+                    },
                     "data": {
                       "description": "One row per combination of the requested dimensions, with the requested metrics, ordered by period, then by domain, email or broadcast id (rows with no domain or broadcast last). Absent when no dimensions are requested.",
                       "items": {
@@ -30988,6 +31680,10 @@
                         "$ref": "#/components/schemas/ReceivedAttachment"
                       },
                       "type": "array"
+                    },
+                    "has_more": {
+                      "example": false,
+                      "type": "boolean"
                     },
                     "object": {
                       "example": "list",
@@ -32304,6 +33000,16 @@
             },
             "description": "Invalid or missing API key (code invalid_api_key or missing_api_key)"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified (code domain_not_verified) or insufficient permissions (code missing_scope or key_restricted)"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -32450,6 +33156,16 @@
           },
           "409": {
             "description": "The email is no longer scheduled"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The request is well formed but cannot be carried out in the current state, for example an unpublished template"
           },
           "429": {
             "content": {
@@ -33476,7 +34192,7 @@
         "x-sdk-method": "list"
       },
       "post": {
-        "description": "Create a new signup form, including its confirmation sender and welcome email if you send them. After creation, embed it on any site with the dashboard's snippets: the widget (https://smtpfa.st/embed/forms-1.js, or a pinned version with an integrity hash) with a <div data-smtpfast-form=\"{id}\">, an iframe of https://smtpfa.st/f/{id}, or a plain HTML form posting to /api/forms/{id}/submit. Request keys are snake_case; the older camelCase keys are still accepted. Requires the form:write scope.",
+        "description": "Create a new signup form, including its confirmation sender and welcome email if you send them. After creation, embed it on any site with the dashboard's snippets: the widget (https://smtpfa.st/embed/forms-1.js, or a pinned version with an integrity hash) with a <div data-smtpfast-form=\"{id}\">, an iframe of https://smtpfa.st/f/{id}, or a plain HTML form posting to /api/forms/{id}/submit. Request keys are snake_case; the older camelCase keys are still accepted. Requires the form:write scope. An API key with recipient or send limits gets 403 key_restricted unless double_opt_in is false and the welcome email is off.",
         "operationId": "createSignupForm",
         "requestBody": {
           "content": {
@@ -33528,6 +34244,16 @@
               }
             },
             "description": "Forbidden - domain not verified (code domain_not_verified) or insufficient permissions (code missing_scope or key_restricted)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
           },
           "429": {
             "content": {
@@ -33742,7 +34468,7 @@
         "x-sdk-method": "get"
       },
       "patch": {
-        "description": "Update fields, styling, double opt-in behaviour, the confirmation and welcome emails, or active state on an existing form. Only the fields sent change. Request keys are snake_case; the older camelCase keys are still accepted. Requires the form:write scope.",
+        "description": "Update fields, styling, double opt-in behaviour, the confirmation and welcome emails, or active state on an existing form. Only the fields sent change. Request keys are snake_case; the older camelCase keys are still accepted. Requires the form:write scope. An API key with recipient or send limits gets 403 key_restricted for the name, double_opt_in, the confirmation or welcome email fields, or turning the form on.",
         "operationId": "updateSignupForm",
         "parameters": [
           {
@@ -33967,7 +34693,7 @@
     },
     "/v1/forms/{id}/pending/approve-all": {
       "post": {
-        "description": "Confirm pending signups without waiting for the link click, up to 200 per call; call again while `remaining` is above zero. Each one becomes a contact, fires contact.subscribed and gets the welcome email if enabled. Signups whose confirmation email bounced, was marked as spam or failed are left pending and counted in `skipped_undeliverable`. Signups submitted through Tor are left pending and counted in `skipped_tor`. Signups whose confirmation was held by the daily limit for the address are left pending and counted in `skipped_held`. Requires the form:write scope.",
+        "description": "Confirm pending signups without waiting for the link click, up to 200 per call; call again while `remaining` is above zero. Each one becomes a contact, fires contact.subscribed and gets the welcome email if enabled. Signups whose confirmation email bounced, was marked as spam or failed are left pending and counted in `skipped_undeliverable`. Signups submitted through Tor are left pending and counted in `skipped_tor`. Signups whose confirmation was held by the daily limit for the address are left pending and counted in `skipped_held`. Requires the form:write scope. An API key with recipient or send limits gets 403 key_restricted when the form has a welcome email.",
         "operationId": "approveAllPendingSignups",
         "parameters": [
           {
@@ -34211,7 +34937,7 @@
     },
     "/v1/forms/{id}/pending/{pendingId}/approve": {
       "post": {
-        "description": "Confirm one pending signup without waiting for the link click. It becomes a contact, fires contact.subscribed and gets the welcome email if enabled. Approving one that is already confirmed returns 200 with already_confirmed. Returns 409 when the form is no longer active, or when the address has unsubscribed or is suppressed since it signed up (the pending signup is then removed). Requires the form:write scope.",
+        "description": "Confirm one pending signup without waiting for the link click. It becomes a contact, fires contact.subscribed and gets the welcome email if enabled. Approving one that is already confirmed returns 200 with already_confirmed. Returns 409 when the form is no longer active, or when the address has unsubscribed or is suppressed since it signed up (the pending signup is then removed). Requires the form:write scope. An API key with recipient or send limits gets 403 key_restricted when the form has a welcome email.",
         "operationId": "approvePendingSignup",
         "parameters": [
           {
@@ -39411,7 +40137,7 @@
             }
           },
           {
-            "description": "One event type or a comma-separated list: queued, scheduled, sending, retrying, sent, delivered, delivery_delayed, bounced, complained, opened, clicked, unsubscribed, suppressed, failed",
+            "description": "One event type or a comma-separated list: queued, scheduled, sending, retrying, sent, delivered, delivery_delayed, bounced, auto_replied, complained, opened, clicked, unsubscribed, suppressed, failed",
             "in": "query",
             "name": "type",
             "required": false,
@@ -40078,7 +40804,7 @@
     },
     "/v1/reports/deliverability": {
       "get": {
-        "description": "One calendar month (UTC) of your team's sending, from SMTPfast's own records: sent, delivered, hard and soft bounces, complaints, opens and clicks, with rates, the bounce and complaint rates against the month before, a split by mailbox provider and by sending domain, and the top bounce reasons. Emails count in the month they were sent and by their current status, so the provider and domain rows add up to the totals. Sends where every recipient is the SES mailbox simulator are left out. When deliverability insights are on for the team, a vdm block adds Amazon SES's own numbers for the month; it is left out when SES has none. format=csv returns one CSV file with a total row, a row per provider and a row per domain. Included on the Growth and Scale plans: 403 with code plan_upgrade_required below Growth. Available to teams with the monthly report enabled; other teams get 404. Requires the email:read scope.",
+        "description": "One calendar month (UTC) of your team's sending, from SMTPfast's own records: sent, delivered, hard and soft bounces, complaints, opens and clicks, with rates, the bounce and complaint rates against the month before, a split by mailbox provider and by sending domain, and the top bounce reasons. Emails count in the month SMTPfast accepted them and by their current status, so the provider and domain rows add up to the totals. Sends where every recipient is the SES mailbox simulator are left out. When deliverability insights are on for the team, a vdm block adds Amazon SES's own numbers for the month; it is left out when SES has none. format=csv returns one CSV file with a total row, a row per provider and a row per domain. Included on the Growth and Scale plans: 403 with code plan_upgrade_required below Growth. Available to teams with the monthly report enabled; other teams get 404. Requires the email:read scope.",
         "operationId": "getDeliverabilityReport",
         "parameters": [
           {
@@ -40986,7 +41712,7 @@
     },
     "/v1/segments/{id}/contacts": {
       "get": {
-        "description": "Return contacts assigned to a manual segment.",
+        "description": "Return the contacts in a segment, manual or dynamic.",
         "operationId": "listSegmentContacts",
         "parameters": [
           {
@@ -43686,6 +44412,16 @@
             },
             "description": "Conflict - the resource already exists or changed meanwhile"
           },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateError"
+                }
+              }
+            },
+            "description": "The request is well formed but cannot be carried out in the current state, for example an unpublished template"
+          },
           "429": {
             "content": {
               "application/json": {
@@ -44838,7 +45574,7 @@
         "x-sdk-method": "update"
       },
       "put": {
-        "description": "Update the URL, events, or active status of an existing webhook endpoint. Requires the webhook:write scope and an owner or admin.",
+        "description": "Update the URL, events, format, or active status of an existing webhook endpoint. Requires the webhook:write scope and an owner or admin.",
         "operationId": "updateWebhook",
         "parameters": [
           {
@@ -44891,6 +45627,16 @@
               }
             },
             "description": "Invalid or missing API key (code invalid_api_key or missing_api_key)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden - domain not verified (code domain_not_verified) or insufficient permissions (code missing_scope or key_restricted)"
           },
           "404": {
             "content": {
@@ -46037,6 +46783,16 @@
               }
             },
             "description": "Test delivery result"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad request - check your payload"
           },
           "401": {
             "content": {

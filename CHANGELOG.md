@@ -2,6 +2,22 @@
 
 All notable changes to the smtpfast CLI. The spec sync workflow adds an entry for each release it publishes.
 
+## [0.39.0] - 2027-01-01
+
+Updated from the live API spec.
+
+### New commands
+
+- `smtpfast dedicated-ips list` (GET /v1/dedicated-ips): List dedicated IPs
+
+### Changed commands
+
+- `smtpfast broadcasts create`: new flags --template-syntax
+- `smtpfast broadcasts update`: new flags --template-syntax
+- `smtpfast emails metrics`: new flags --bots
+- `smtpfast templates create`: new flags --template-syntax
+- `smtpfast templates update`: new flags --template-syntax
+
 ## [0.38.0] - 2026-12-31
 
 Updated from the live API spec.
